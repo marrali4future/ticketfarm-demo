@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Com'è andata? · Ticket Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* Pagina del voto: si apre dal link della mail di chiusura del ticket */
+:root{--bg:#eef2f8;--surface:#fff;--ink:#0d1726;--text:#334155;--muted:#64748b;--line:#dbe3ee;--accent:#1570d6;--grad:linear-gradient(135deg,#1e6ff0,#1aa0e8 50%,#19c9b8);--red:#d23b2f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#05070b;--surface:#0e131b;--ink:#fff;--text:#cbd5e1;--muted:#94a3b8;--line:#1e2835;--accent:#2aa7ff;--red:#ff6b5e}}
+:root[data-theme="dark"]{--bg:#05070b;--surface:#0e131b;--ink:#fff;--text:#cbd5e1;--muted:#94a3b8;--line:#1e2835;--accent:#2aa7ff;--red:#ff6b5e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.5 Poppins,system-ui,sans-serif;display:flex;justify-content:center;padding:28px 16px 40px}
+main{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(15,30,60,.07);align-self:flex-start}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;color:var(--ink)}.brand span{color:#2aa7ff}
+h1{margin:0;font-size:24px;color:var(--ink);line-height:1.2}
+.sub{margin:0;color:var(--muted);font-size:14px}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.face{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent;border-radius:16px;padding:10px 2px;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center;line-height:1.25}
+.face svg{width:52px;height:52px;transition:transform .15s}.face:hover svg{transform:scale(1.06)}
+.face[aria-checked="true"]{border-color:currentColor;background:color-mix(in srgb,currentColor 9%,transparent)}
+.f1[aria-checked="true"]{color:#e04336}.f2[aria-checked="true"]{color:#e07a12}.f3[aria-checked="true"]{color:#c99a0e}.f4[aria-checked="true"]{color:#1f9a61}
+.faces.dim .face:not([aria-checked="true"]) svg{opacity:.45}
+label{font-size:13px;font-weight:600;color:var(--muted)}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:12px;font:inherit;resize:vertical}
+button.go{border:0;border-radius:999px;padding:13px 18px;font:inherit;font-weight:700;background:var(--grad);color:#fff;cursor:pointer}
+button.go:disabled{opacity:.6}
+.err{color:var(--red);font-size:14px;margin:0}
+.done{align-items:center;text-align:center;padding:34px 20px}.done svg{width:76px;height:76px}
+.demo{font-size:12px;color:var(--muted);text-align:center;margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="f1" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#e04336"/><circle cx="22" cy="26" r="4" fill="#fff"/><circle cx="42" cy="26" r="4" fill="#fff"/><path d="M19 47c7-9 19-9 26 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M15 18l10 4M49 18l-10 4" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></symbol>
+<symbol id="f2" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#f08a24"/><circle cx="22" cy="26" r="4" fill="#fff"/><circle cx="42" cy="26" r="4" fill="#fff"/><path d="M21 45c6-5 16-5 22 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="f3" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#f2c230"/><circle cx="22" cy="26" r="4" fill="#fff"/><circle cx="42" cy="26" r="4" fill="#fff"/><path d="M21 42c6 5 16 5 22 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="f4" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#22a86b"/><path d="M17 26c2-4 8-4 10 0M37 26c2-4 8-4 10 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M17 37c4 12 26 12 30 0z" fill="#fff"/></symbol>
+</defs></svg>
+<main id="m"><div class="brand">📍 <b>Ticket<span>Farm</span></b></div><p class="sub">Caricamento…</p></main>
+<script src="config.js"></script>
+<script>
+(function(){
+  const API = String((window.TF_CONFIG||{}).backendUrl || "").replace(/\/$/, "");
+  /* nome e colori dell'azienda (dal backend, o dalla prova in questo browser) */
+  const brand = b => { if(!b) return; const ok = h => /^#[0-9a-f]{6}$/i.test(h||"");
+    if(ok(b.p)) document.documentElement.style.setProperty("--grad", "linear-gradient(135deg,"+b.p+","+(ok(b.s)?b.s:b.p)+")");
+    if(b.nome && b.nome !== "Ticket Farm") document.title = "Com'è andata? · " + b.nome; };
+  if(API) fetch(API+"/api/brand").then(r=>r.ok?r.json():null).then(brand).catch(()=>{}); else { try{ brand(JSON.parse(localStorage.getItem("tf-brand")||"null")); }catch(e){} }
+  const q = new URLSearchParams(location.search), token = q.get("t") || "", pre = +q.get("v") || 0;
+  const VOTI = [[1,"Per niente soddisfatto"],[2,"Poco soddisfatto"],[3,"Soddisfatto"],[4,"Molto soddisfatto"]];
+  const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const m = document.getElementById("m"), brand = `<div class="brand">📍 <b>Ticket<span>Farm</span></b></div>`;
+  /* senza backend (versione di prova): i voti stanno nel browser, nello stesso archivio della console di prova */
+  const demoAll = () => { try{ return JSON.parse(localStorage.getItem("tf-feedback")||"{}") || {}; }catch(e){ return {}; } };
+  const demoFind = () => Object.values(demoAll()).find(x => x.token === token);
+  const load = () => API ? fetch(API+"/api/feedback/"+encodeURIComponent(token)).then(r=>r.ok?r.json():Promise.reject()) : (demoFind() ? Promise.resolve({...demoFind(), scaduto:false}) : Promise.reject());
+  const save = (vote, note) => {
+    if(API) return fetch(API+"/api/feedback/"+encodeURIComponent(token), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({vote, note})}).then(async r=>{ const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||"non riuscito"); return j; });
+    const all = demoAll(), e = Object.values(all).find(x => x.token === token); if(!e) return Promise.reject(new Error("link non valido"));
+    Object.assign(e, {vote, note, at:new Date().toISOString()}); try{ localStorage.setItem("tf-feedback", JSON.stringify(all)); }catch(x){} return Promise.resolve({ok:true});
+  };
+  const fail = t => { m.innerHTML = brand+`<h1>Link non valido</h1><p class="sub">${esc(t)}</p>`; };
+  if(!token) return fail("Il link non è completo: lo apra di nuovo dalla mail.");
+  load().then(d => {
+    if(d.scaduto) return fail("Il link è scaduto. Se vuole lasciarci un commento, risponda alla mail dell'assistenza.");
+    let vote = pre || d.vote || 0;
+    m.innerHTML = brand + `<h1>Com'è andata?</h1><p class="sub">${esc(d.ticket)} · ${esc(d.titolo)}</p>
+      <div class="faces" role="radiogroup" aria-label="Voto">${VOTI.map(([v,l])=>`<button type="button" class="face f${v}" role="radio" data-v="${v}" aria-checked="${vote===v}"><svg aria-hidden="true"><use href="#f${v}"/></svg>${l}</button>`).join("")}</div>
+      <label for="nt">Note (facoltative)</label><textarea id="nt" maxlength="2000" placeholder="Cosa è andato bene, cosa possiamo migliorare…">${esc(d.note||"")}</textarea>
+      <p class="err" id="er" hidden></p><button class="go" id="go" type="button">${d.vote?"Aggiorna il voto":"Invia il voto"}</button>
+      ${API?"":`<p class="demo">Versione di prova: il voto resta in questo browser ed è visibile nella console di prova.</p>`}`;
+    const fx = m.querySelector(".faces"), paint = () => { fx.classList.toggle("dim", !!vote); fx.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-checked", String(+b.dataset.v===vote))); };
+    paint(); fx.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ vote = +b.dataset.v; paint(); });
+    document.getElementById("go").onclick = () => {
+      const er = document.getElementById("er"); if(!vote){ er.hidden = false; er.textContent = "Tocchi una faccina per scegliere il voto."; return; }
+      const b = document.getElementById("go"); b.disabled = true;
+      save(vote, document.getElementById("nt").value.trim()).then(()=>{
+        m.classList.add("done"); m.innerHTML = brand + `<svg aria-hidden="true"><use href="#f${vote}"/></svg><h1>Grazie${d.chi?", "+esc(String(d.chi).split(" ")[0]):""}!</h1><p class="sub">Il suo voto è stato registrato. Se ci ripensa può cambiarlo dallo stesso link.</p>`;
+      }).catch(e=>{ b.disabled = false; er.hidden = false; er.textContent = "Non riuscito: "+e.message; });
+    };
+  }).catch(()=>fail("Il link non è valido o è già stato sostituito da uno più recente."));
+})();
+</script>
+</body>
+</html>
