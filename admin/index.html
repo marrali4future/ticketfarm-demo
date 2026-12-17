@@ -4060,8 +4060,9 @@ function boot(){
   }).catch(()=>{
     BACKEND = false; applyBrand(lsGet("tf-brand", BRAND));
     $("#lg-pk").hidden = !(window.PublicKeyCredential && window.isSecureContext);
-    let inside = false; try{ inside = !!localStorage.getItem("tf-admin-in"); }catch(e){}
-    if(inside) startOffline(); else showLogin(OFF_USER);
+    /* versione di prova (senza server): il login si chiede a ogni apertura */
+    try{ localStorage.removeItem("tf-admin-in"); }catch(e){}
+    showLogin(OFF_USER);
   });
 }
 /* tema chiaro / scuro, come l'app (stessa preferenza salvata) */
