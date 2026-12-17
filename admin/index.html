@@ -722,7 +722,7 @@ const dago = n => { const d = new Date(); d.setDate(d.getDate()-n); return d.toI
 function fresh(){
   return {
     view:"cruscotto", sel:null, filt:"tutti", tf:tfReset(), cf:cfReset(), seq:31,
-    customRules:[{id:"r1", tipo:"parola", valore:"centrifug", cliente:"alp", on:true}],
+    customRules:[{id:"r1", tipo:"parola", valore:"idrazina", cliente:"alp", on:true}],
     rules:[
       {k:"reply", t:"Risposta a una mail del ticket", d:"In-Reply-To o References contiene l'identificativo di una mail mandata da ITSM o Halo", on:true},
       {k:"subj", t:"Numero del ticket nell'oggetto", d:"Oggetto con «Tck #714139» (ITSM) o «Tck #714821» (Halo)", on:true},
@@ -743,7 +743,7 @@ function fresh(){
       {ticket:"Tck #714799", contatto:"far-1", client:"far", tech:"MB", techMail:"tecnico@farm.it", msgs:[
         {k:"me", t:"ven 16:20", text:"Serve la cella di carico, l'ho segnata nel rapporto."}]},
       {ticket:"Tck #714136", contatto:"alp-1", client:"alp", tech:"LC", techMail:"lc@efuture.it", msgs:[
-        {k:"fwd", from:"Luca Pedrazzini", t:"09:01", text:"La centrifuga vibra molto sopra i 3000 giri, l'abbiamo fermata."},
+        {k:"fwd", from:"Luca Pedrazzini", t:"09:01", text:"La pompa del campione dell'analizzatore di idrazina fa rumore e la portata scende, l'abbiamo fermata."},
         {k:"me", t:"09:05", text:"Probabile cuscinetto. Passo nel pomeriggio a verificare."}]}
     ],
     tickets:[
@@ -753,7 +753,7 @@ function fresh(){
       {id:"Tck #714821", contatto:"lab-1", opened:dago(1), plan:{day:1,time:"09:00"}, sys:"ITSM", client:"lab", title:"Fotometro del cloro: errore lampada", state:"Pianificato", tech:"MB", origin:"WhatsApp tecnico", upd:"07:40"},
       {id:"Tck #714799", contatto:"far-1", fornitore:"sta", opened:dago(9), plan:null, sys:"ITSM", client:"far", title:"Conducibilità acqua per dialisi: guasto", state:"In attesa ricambio", tech:"MB", origin:"Telefono", upd:"ven"},
       {id:"Tck #714812", contatto:"vin-1", opened:dago(1), sys:"ITSM", client:"vin", title:"Ordine reagenti e agenti", state:"Aperto", tech:"", origin:"Mail cliente", upd:"ieri"},
-      {id:"Tck #714136", contatto:"alp-1", opened:dago(3), sys:"ITSM", client:"alp", title:"Centrifuga: vibrazioni anomale", state:"In lavorazione", tech:"LC", origin:"Telefono", upd:"09:05"},
+      {id:"Tck #714136", contatto:"alp-1", opened:dago(3), sys:"ITSM", client:"alp", title:"Analizzatore di idrazina: pompa campione rumorosa", state:"In lavorazione", tech:"LC", origin:"Telefono", upd:"09:05"},
       {id:"Tck #714806", contatto:"acq-1", opened:dago(5), sys:"ITSM", client:"acq", title:"pH acqua alimento: calibrazione", state:"In attesa cliente", tech:"GN", origin:"Mail cliente", upd:"lun"},
       {id:"Tck #714121", contatto:"che-1", opened:dago(24), sys:"ITSM", client:"che", title:"Sonda di torbidità: verifica periodica", state:"Chiuso", tech:"FB", origin:"Mail cliente", upd:"21/10"},
       {"opened":dago(0),"id": "Tck #714840", "contatto": "cen-1", "plan": null, "client": "cen", "title": "Analizzatore di silice: valori fuori scala sul vapore surriscaldato", "state": "Aperto", "tech": "MB", "urg": true, "origin": "Telefono", "upd": "07:15", "sys": "ITSM"},
@@ -789,11 +789,11 @@ function fresh(){
        res:{state:"ok", ticket:"Tck #714821", client:"lab", how:["reply","subj"], act:"Aggiunto a Tck #714821 in ITSM. Notificato il tecnico MB nell'app."}},
       {id:4, at:"07:31", from:"lc@efuture.it", fromName:"Tecnico Zona Centro", subj:"Messaggio WhatsApp - cliente da identificare",
        hdr:[["X-TicketFarm-Cliente","da identificare"],["X-TicketFarm-Ora-Messaggio","8/11/2026 19:12"],["X-TicketFarm-Origine","WhatsApp del tecnico"]],
-       body:"Buonasera, il frigorifero dei campioni non tiene la temperatura, è sui 9 gradi. Domani riuscite?",
+       body:"Buonasera, il pannello del vapore segna allarme conducibilità da stasera. Domani riuscite?",
        res:{state:"warn", ticket:"", client:"", how:["tech"], act:"Il tecnico non ha trovato il cliente. Scegli il cliente e apri il ticket."}},
-      {id:5, at:"07:02", from:"info@nuovolab.ch", fromName:"Nuovo Lab Sagl", subj:"Richiesta preventivo manutenzione",
+      {id:5, at:"07:02", from:"info@nuovolab.ch", fromName:"Centrale Biomassa Nuova Sagl", subj:"Richiesta preventivo manutenzione",
        hdr:[],
-       body:"Buongiorno, vorremmo un preventivo per la manutenzione annuale di due centrifughe.",
+       body:"Buongiorno, vorremmo un preventivo per la manutenzione annuale di due analizzatori di silice.",
        res:{state:"warn", ticket:"", client:"", how:[], act:"Mittente sconosciuto e nessun riferimento a un ticket. Scegli il cliente o crealo nel sistema dei ticket."}},
       {id:6, at:"ieri 17:48", from:"m.rossi@cartieravalle.ch", fromName:"Marco Rossi", subj:"Analizzatore ossigeno disciolto",
        hdr:[],
@@ -3658,7 +3658,7 @@ function regole(){
   const crForm = r => { const isNew = !r; r = r || {tipo:"dominio", valore:"", cliente:"", on:true};
     openEditor(`<h2>${isNew?"Nuova regola":"Modifica regola"}</h2><div class="formgrid">
       <label class="field"><span>Tipo</span><select class="input" id="cr-tipo"><option value="dominio" ${r.tipo==="dominio"?"selected":""}>Dominio del mittente</option><option value="parola" ${r.tipo==="parola"?"selected":""}>Parola nell'oggetto</option></select></label>
-      <label class="field"><span>Valore</span><input class="input" id="cr-val" required maxlength="80" value="${esc(r.valore)}" placeholder="es. nuovolab.ch oppure centrifughe"></label>
+      <label class="field"><span>Valore</span><input class="input" id="cr-val" required maxlength="80" value="${esc(r.valore)}" placeholder="es. nuovolab.ch oppure silice"></label>
       <label class="field wide"><span>Porta al cliente</span><select class="input" id="cr-cli" required><option value="">Scegli il cliente…</option>${liveClients().map(c=>`<option value="${esc(c.id)}" ${r.cliente===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label></div>
       <label class="check"><input type="checkbox" id="cr-on" ${r.on!==false?"checked":""}> Attiva</label>
       <div class="actions"><button class="btn primary" type="submit">${isNew?"Aggiungi regola":"Salva"}</button><button class="btn" type="button" data-close>Annulla</button></div>`, ()=>{
@@ -4063,7 +4063,7 @@ function boot(){
     /* versione di prova (senza server): il login si chiede a ogni apertura */
     try{ localStorage.removeItem("tf-admin-in");
       /* dati di prova cambiati (clienti tipo Swan Analitica): si riparte dai nuovi */
-      if(localStorage.getItem("tf-demo-ver") !== "2"){ ["tf-world", "tf-cdemo", "tf-admin-world", "tf-bridge-base", "tf-admin-seen"].forEach(k=>localStorage.removeItem(k)); localStorage.setItem("tf-demo-ver", "2"); location.reload(); return; } }catch(e){}
+      if(localStorage.getItem("tf-demo-ver") !== "3"){ ["tf-world", "tf-cdemo", "tf-admin-world", "tf-bridge-base", "tf-admin-seen"].forEach(k=>localStorage.removeItem(k)); localStorage.setItem("tf-demo-ver", "3"); location.reload(); return; } }catch(e){}
     showLogin(OFF_USER);
   });
 }

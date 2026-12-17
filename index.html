@@ -473,7 +473,7 @@ const API = String(CFG.backendUrl || "").replace(/\/$/, "");
 /* versione di prova (senza server): il login si chiede a ogni apertura */
 if(!API){ try{ localStorage.removeItem("tf-token"); localStorage.removeItem("tf-ctoken");
   /* dati di prova cambiati (clienti tipo Swan Analitica): si riparte dai nuovi */
-  if(localStorage.getItem("tf-demo-ver") !== "2"){ ["tf-world", "tf-cdemo", "tf-admin-world", "tf-bridge-base", "tf-admin-seen"].forEach(k=>localStorage.removeItem(k)); localStorage.setItem("tf-demo-ver", "2"); } }catch(e){} }
+  if(localStorage.getItem("tf-demo-ver") !== "3"){ ["tf-world", "tf-cdemo", "tf-admin-world", "tf-bridge-base", "tf-admin-seen"].forEach(k=>localStorage.removeItem(k)); localStorage.setItem("tf-demo-ver", "3"); } }catch(e){} }
 let TOKEN = ""; try{ TOKEN = localStorage.getItem("tf-token") || ""; }catch(e){}
 /* società dell'ultimo accesso (dal token firmato): serve solo per logo e colori giusti prima dell'accesso */
 const socOf = t => { try{ const o = JSON.parse(atob(String(t||"").split(".")[0].replace(/-/g,"+").replace(/_/g,"/"))); return /^[a-z0-9][a-z0-9-]{1,29}$/.test(o.tn||"") ? o.tn : ""; }catch(e){ return ""; } };
