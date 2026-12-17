@@ -591,17 +591,17 @@ function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show")
 
 /* anagrafiche: aziende clienti e fornitori, ognuna con i suoi contatti (persone) */
 const CLIENTS = [
-  {id:"lab", tipo:"cliente", name:"Laboratorio Esempio SA", city:"Lugano", sys:"ITSM", dom:"laboratorioesempio.ch", contacts:[
-    {id:"lab-1", n:"Giulia Bernasconi", ruolo:"Responsabile laboratorio", src:"ITSM", mail:"g.bernasconi@laboratorioesempio.ch", tel:"+41 79 410 22 18"},
-    {id:"lab-2", n:"Davide Rezzonico", ruolo:"Acquisti", src:"O365", mail:"d.rezzonico@laboratorioesempio.ch", tel:"+41 91 600 12 40"}]},
-  {id:"cas", tipo:"cliente", name:"Caseificio Valle SA", city:"Mendrisio", sys:"ITSM", dom:"caseificiovalle.ch", contacts:[
-    {id:"cas-1", n:"Marco Rossi", ruolo:"Titolare", src:"O365", mail:"m.rossi@caseificiovalle.ch", tel:"+41 78 655 01 90"},
-    {id:"cas-2", n:"Lucia Rossi", ruolo:"Amministrazione", src:"ITSM", mail:"l.rossi@caseificiovalle.ch", tel:""}]},
+  {id:"lab", tipo:"cliente", name:"Lido Ceresio SA", city:"Lugano", sys:"ITSM", dom:"lidoceresio.ch", contacts:[
+    {id:"lab-1", n:"Giulia Bernasconi", ruolo:"Responsabile impianti acqua", src:"ITSM", mail:"g.bernasconi@lidoceresio.ch", tel:"+41 79 410 22 18"},
+    {id:"lab-2", n:"Davide Rezzonico", ruolo:"Acquisti", src:"O365", mail:"d.rezzonico@lidoceresio.ch", tel:"+41 91 600 12 40"}]},
+  {id:"cas", tipo:"cliente", name:"Cartiera Valle SA", city:"Mendrisio", sys:"ITSM", dom:"cartieravalle.ch", contacts:[
+    {id:"cas-1", n:"Marco Rossi", ruolo:"Responsabile centrale termica", src:"O365", mail:"m.rossi@cartieravalle.ch", tel:"+41 78 655 01 90"},
+    {id:"cas-2", n:"Lucia Rossi", ruolo:"Amministrazione", src:"ITSM", mail:"l.rossi@cartieravalle.ch", tel:""}]},
   {id:"acq", tipo:"cliente", name:"Acque Lario Sagl", city:"Chiasso", sys:"ITSM", dom:"acquelario.ch", contacts:[{id:"acq-1", n:"Sara Fontana", ruolo:"Qualità", src:"O365", mail:"s.fontana@acquelario.ch", tel:"+41 79 222 31 18"}]},
-  {id:"alp", tipo:"cliente", name:"Labor Alpina SA", city:"Bellinzona", sys:"ITSM", dom:"laboralpina.ch", contacts:[{id:"alp-1", n:"Luca Pedrazzini", ruolo:"Capo laboratorio", src:"ITSM", mail:"l.pedrazzini@laboralpina.ch", tel:"+41 79 233 87 12"}]},
-  {id:"che", tipo:"cliente", name:"Chemlab Ticino Sagl", city:"Mezzovico", sys:"ITSM", dom:"chemlab-ticino.ch", contacts:[{id:"che-1", n:"Anna Croci", ruolo:"Responsabile qualità", src:"ITSM", mail:"a.croci@chemlab-ticino.ch", tel:"+41 76 118 40 27"}]},
-  {id:"far", tipo:"cliente", name:"Farmacia Centrale Locarno", city:"Locarno", sys:"ITSM", dom:"farmaciacentrale-locarno.ch", contacts:[{id:"far-1", n:"Elena Mariotta", ruolo:"Farmacista titolare", src:"ITSM", mail:"e.mariotta@farmaciacentrale-locarno.ch", tel:"+41 79 512 66 03"}]},
-  {id:"vin", tipo:"cliente", name:"Vini Collina SA", city:"Taverne", sys:"ITSM", dom:"vinicollina.ch", contacts:[{id:"vin-1", n:"Paolo Ghirlanda", ruolo:"Cantina", src:"O365", mail:"p.ghirlanda@vinicollina.ch", tel:"+41 76 300 14 59"}]},
+  {id:"alp", tipo:"cliente", name:"Termovalorizzatore Alpina SA", city:"Bellinzona", sys:"ITSM", dom:"termoalpina.ch", contacts:[{id:"alp-1", n:"Luca Pedrazzini", ruolo:"Capo chimico", src:"ITSM", mail:"l.pedrazzini@termoalpina.ch", tel:"+41 79 233 87 12"}]},
+  {id:"che", tipo:"cliente", name:"Chimica Fine Ticino SA", city:"Mezzovico", sys:"ITSM", dom:"chimicafine-ticino.ch", contacts:[{id:"che-1", n:"Anna Croci", ruolo:"Responsabile qualità", src:"ITSM", mail:"a.croci@chimicafine-ticino.ch", tel:"+41 76 118 40 27"}]},
+  {id:"far", tipo:"cliente", name:"Clinica Locarnese SA", city:"Locarno", sys:"ITSM", dom:"clinicalocarnese.ch", contacts:[{id:"far-1", n:"Elena Mariotta", ruolo:"Responsabile tecnico", src:"ITSM", mail:"e.mariotta@clinicalocarnese.ch", tel:"+41 79 512 66 03"}]},
+  {id:"vin", tipo:"cliente", name:"Birrificio Collina SA", city:"Taverne", sys:"ITSM", dom:"birrificiocollina.ch", contacts:[{id:"vin-1", n:"Paolo Ghirlanda", ruolo:"Produzione", src:"O365", mail:"p.ghirlanda@birrificiocollina.ch", tel:"+41 76 300 14 59"}]},
   {"id": "cen", "tipo": "cliente", "name": "Termocentrale Leventina SA", "city": "Bodio", "sys": "ITSM", "dom": "termoleventina.ch", "contacts": [{"id": "cen-1", "n": "Fabio Martinoli", "ruolo": "Capo turno chimica", "src": "ITSM", "mail": "f.martinoli@termoleventina.ch", "tel": "+41 91 873 40 10"}, {"id": "cen-2", "n": "Nadia Pedrini", "ruolo": "Responsabile manutenzione", "src": "O365", "mail": "n.pedrini@termoleventina.ch", "tel": "+41 79 640 18 22"}]},
   {"id": "acl", "tipo": "cliente", "name": "Consorzio Acqua Potabile Luganese", "city": "Lugano", "sys": "ITSM", "dom": "acqualuganese.ch", "contacts": [{"id": "acl-1", "n": "Silvia Guidotti", "ruolo": "Responsabile qualità acqua", "src": "ITSM", "mail": "s.guidotti@acqualuganese.ch", "tel": "+41 91 800 77 31"}]},
   {"id": "tlr", "tipo": "cliente", "name": "Teleriscaldamento Bellinzona SA", "city": "Bellinzona", "sys": "ITSM", "dom": "tlr-bellinzona.ch", "contacts": [{"id": "tlr-1", "n": "Ivan Bassi", "ruolo": "Manutenzione impianti", "src": "ITSM", "mail": "i.bassi@tlr-bellinzona.ch", "tel": "+41 79 455 61 03"}]},
@@ -728,16 +728,16 @@ function fresh(){
       {k:"subj", t:"Numero del ticket nell'oggetto", d:"Oggetto con «Tck #714139» (ITSM) o «Tck #714821» (Halo)", on:true},
       {k:"hdr", t:"Cliente indicato dall'app del tecnico", d:"Intestazione X-TicketFarm-Cliente nelle mail che partono dall'app", on:true},
       {k:"from", t:"Mittente è un contatto noto", d:"Indirizzo presente nei contatti di ITSM, Halo o Office 365", on:true},
-      {k:"dom", t:"Dominio del mittente", d:"Es. @caseificiovalle.ch porta a Caseificio Valle SA", on:true},
+      {k:"dom", t:"Dominio del mittente", d:"Es. @cartieravalle.ch porta a Cartiera Valle SA", on:true},
       {k:"tel", t:"WhatsApp da un numero noto", d:"Il numero di telefono è quello di un contatto in anagrafica", on:true},
       {k:"aperto", t:"WhatsApp di un contatto con un ticket aperto", d:"Il messaggio va nel suo ticket aperto (l'ultimo a cui l'ufficio ha risposto su WhatsApp, altrimenti il più recente)", on:true}
     ],
     threads:[
-      {ticket:"Tck #714821", contatto:"lab-1", client:"lab", tech:"MB", techMail:"tecnico@farm.it", clientMail:"g.bernasconi@laboratorioesempio.ch", msgs:[
-        {k:"fwd", from:"Giulia Bernasconi", t:"ieri 18:05", text:"Buonasera, lo spettrofotometro dà di nuovo errore lampada all'accensione."},
-        {k:"tf", t:"07:40", by:"Laura Bianchi", id:"o1", text:"La cliente chiede un passaggio domani mattina: fissato alle 9:00.", forClient:"Buongiorno, confermo il passaggio domani alle 9:00 per lo spettrofotometro (pratica Tck #714821). Buona giornata."}]},
+      {ticket:"Tck #714821", contatto:"lab-1", client:"lab", tech:"MB", techMail:"tecnico@farm.it", clientMail:"g.bernasconi@lidoceresio.ch", msgs:[
+        {k:"fwd", from:"Giulia Bernasconi", t:"ieri 18:05", text:"Buonasera, il fotometro del cloro dà di nuovo errore lampada all'accensione."},
+        {k:"tf", t:"07:40", by:"Laura Bianchi", id:"o1", text:"La cliente chiede un passaggio domani mattina: fissato alle 9:00.", forClient:"Buongiorno, confermo il passaggio domani alle 9:00 per il fotometro del cloro (pratica Tck #714821). Buona giornata."}]},
       {ticket:"Tck #714139", contatto:"cas-1", client:"cas", tech:"MB", techMail:"tecnico@farm.it", msgs:[
-        {k:"tf", t:"07:55", text:"Nuovo ticket assegnato a te: analizzatore latte con letture instabili. Urgente."},
+        {k:"tf", t:"07:55", text:"Nuovo ticket assegnato a te: analizzatore di ossigeno disciolto con letture instabili. Urgente."},
         {k:"fwd", from:"Marco Rossi", t:"07:51", text:"Buongiorno, l'analizzatore continua a dare letture diverse sullo stesso campione. Potete passare oggi?"},
         {k:"me", t:"08:20", text:"Chiamo il cliente in mattinata e fisso l'intervento."}]},
       {ticket:"Tck #714799", contatto:"far-1", client:"far", tech:"MB", techMail:"tecnico@farm.it", msgs:[
@@ -747,15 +747,15 @@ function fresh(){
         {k:"me", t:"09:05", text:"Probabile cuscinetto. Passo nel pomeriggio a verificare."}]}
     ],
     tickets:[
-      {id:"Tck #714139", contatto:"cas-1", opened:dago(0), plan:null, sys:"ITSM", client:"cas", title:"Analizzatore latte: letture instabili", state:"In lavorazione", tech:"MB", urg:true, origin:"Mail cliente", upd:"08:20"},
-      {id:"Tck #714133", contatto:"che-1", opened:dago(6), plan:{day:0,time:"14:00"}, sys:"ITSM", client:"che", title:"Titolatore: taratura annuale", state:"Pianificato", tech:"MB", origin:"Mail cliente", upd:"ieri"},
+      {id:"Tck #714139", contatto:"cas-1", opened:dago(0), plan:null, sys:"ITSM", client:"cas", title:"Ossigeno disciolto in caldaia: letture instabili", state:"In lavorazione", tech:"MB", urg:true, origin:"Mail cliente", upd:"08:20"},
+      {id:"Tck #714133", contatto:"che-1", opened:dago(6), plan:{day:0,time:"14:00"}, sys:"ITSM", client:"che", title:"Analizzatore di fosfati: taratura annuale", state:"Pianificato", tech:"MB", origin:"Mail cliente", upd:"ieri"},
       {id:"Tck #714128", contatto:"alp-1", opened:dago(12), sys:"ITSM", client:"alp", title:"HPLC: manutenzione ordinaria", state:"Chiuso", tech:"LC", origin:"Mail cliente", upd:"ven"},
-      {id:"Tck #714821", contatto:"lab-1", opened:dago(1), plan:{day:1,time:"09:00"}, sys:"ITSM", client:"lab", title:"Spettrofotometro: errore lampada", state:"Pianificato", tech:"MB", origin:"WhatsApp tecnico", upd:"07:40"},
-      {id:"Tck #714799", contatto:"far-1", fornitore:"sta", opened:dago(9), plan:null, sys:"ITSM", client:"far", title:"Bilancia analitica: guasto", state:"In attesa ricambio", tech:"MB", origin:"Telefono", upd:"ven"},
+      {id:"Tck #714821", contatto:"lab-1", opened:dago(1), plan:{day:1,time:"09:00"}, sys:"ITSM", client:"lab", title:"Fotometro del cloro: errore lampada", state:"Pianificato", tech:"MB", origin:"WhatsApp tecnico", upd:"07:40"},
+      {id:"Tck #714799", contatto:"far-1", fornitore:"sta", opened:dago(9), plan:null, sys:"ITSM", client:"far", title:"Conducibilità acqua per dialisi: guasto", state:"In attesa ricambio", tech:"MB", origin:"Telefono", upd:"ven"},
       {id:"Tck #714812", contatto:"vin-1", opened:dago(1), sys:"ITSM", client:"vin", title:"Ordine reagenti e agenti", state:"Aperto", tech:"", origin:"Mail cliente", upd:"ieri"},
       {id:"Tck #714136", contatto:"alp-1", opened:dago(3), sys:"ITSM", client:"alp", title:"Centrifuga: vibrazioni anomale", state:"In lavorazione", tech:"LC", origin:"Telefono", upd:"09:05"},
-      {id:"Tck #714806", contatto:"acq-1", opened:dago(5), sys:"ITSM", client:"acq", title:"pH-metro: calibrazione", state:"In attesa cliente", tech:"GN", origin:"Mail cliente", upd:"lun"},
-      {id:"Tck #714121", contatto:"che-1", opened:dago(24), sys:"ITSM", client:"che", title:"Bilancia di precisione: verifica metrica", state:"Chiuso", tech:"FB", origin:"Mail cliente", upd:"21/10"},
+      {id:"Tck #714806", contatto:"acq-1", opened:dago(5), sys:"ITSM", client:"acq", title:"pH acqua alimento: calibrazione", state:"In attesa cliente", tech:"GN", origin:"Mail cliente", upd:"lun"},
+      {id:"Tck #714121", contatto:"che-1", opened:dago(24), sys:"ITSM", client:"che", title:"Sonda di torbidità: verifica periodica", state:"Chiuso", tech:"FB", origin:"Mail cliente", upd:"21/10"},
       {"opened":dago(0),"id": "Tck #714840", "contatto": "cen-1", "plan": null, "client": "cen", "title": "Analizzatore di silice: valori fuori scala sul vapore surriscaldato", "state": "Aperto", "tech": "MB", "urg": true, "origin": "Telefono", "upd": "07:15", "sys": "ITSM"},
       {"opened":dago(2),"id": "Tck #714841", "contatto": "cen-2", "plan": {"day": 2, "time": "08:30"}, "client": "cen", "title": "Conducibilità acqua alimento caldaia: deriva della cella", "state": "Pianificato", "tech": "MB", "origin": "Mail cliente", "upd": "ieri", "sys": "ITSM"},
       {"opened":dago(4),"id": "Tck #714842", "contatto": "acl-1", "plan": null, "client": "acl", "title": "Cloro libero: sensore amperometrico da sostituire", "state": "In lavorazione", "tech": "LC", "origin": "WhatsApp tecnico", "upd": "08:40", "sys": "ITSM"},
@@ -772,18 +772,18 @@ function fresh(){
       {id:7, via:"whatsapp", at:"10:42", from:"+41786550190", fromName:"Marco Rossi", subj:"Ecco la foto del display, segna ancora valori strani", hdr:[],
        body:"Ecco la foto del display, segna ancora valori strani",
        res:{state:"ok", ticket:"Tck #714139", client:"cas", how:["tel","aperto"], act:"Aggiunto alla conversazione di Tck #714139; il tecnico MB riceve la notifica."}},
-      {id:8, via:"whatsapp", at:"08:31", from:"+393331234567", fromName:"", subj:"Salve, la bilancia segna errore E4", hdr:[],
-       body:"Salve, la bilancia segna errore E4. Potete passare?",
+      {id:8, via:"whatsapp", at:"08:31", from:"+393331234567", fromName:"", subj:"Salve, l'analizzatore di sodio segna errore E4", hdr:[],
+       body:"Salve, l'analizzatore di sodio segna errore E4. Potete passare?",
        res:{state:"warn", ticket:"", client:"", how:[], act:"Numero sconosciuto: scegli il cliente."}},
-      {id:1, at:"08:20", from:"tecnico@farm.it", fromName:"Tecnico Zona Sud", subj:"Re: Tck #714139 - Analizzatore latte: letture instabili",
+      {id:1, at:"08:20", from:"tecnico@farm.it", fromName:"Tecnico Zona Sud", subj:"Re: Tck #714139 - Ossigeno disciolto in caldaia: letture instabili",
        hdr:[["In-Reply-To","<Ws7WB6YiYyB2lUu50cay1nFeKHjUiw5YWv2h8WHnx4T@itsm.efuture.it>"],["References","<Ws7WB6YiYyB2lUu50cay1nFeKHjUiw5YWv2h8WHnx4T@itsm.efuture.it>"],["X-TicketFarm-Ora-Messaggio","9/11/2026 07:51"],["X-TicketFarm-Origine","WhatsApp del tecnico"]],
        body:"Buongiorno, l'analizzatore stamattina segna valori di grasso troppo alti\nabbiamo già rifatto la calibrazione ma niente\nriuscite a passare oggi?",
        res:{state:"ok", ticket:"Tck #714139", client:"cas", how:["tech","reply","subj"], act:"Aggiunto a Tck #714139 in ITSM come messaggio del cliente, con l'ora del WhatsApp (07:51)."}},
       {id:2, at:"08:12", from:"tecnico@farm.it", fromName:"Tecnico Zona Sud", subj:"Messaggio WhatsApp - Acque Lario Sagl",
        hdr:[["X-TicketFarm-Cliente","Acque Lario Sagl"],["X-TicketFarm-Ora-Messaggio","9/11/2026 08:05"],["X-TicketFarm-Origine","WhatsApp del tecnico"]],
-       body:"Salve, sono Sara di Acque Lario. Il pH-metro da banco non si accende più. Lo portiamo noi da voi o passate?",
+       body:"Salve, sono Sara di Acque Lario. L'analizzatore di torbidità non si accende più. Lo portiamo noi da voi o passate?",
        res:{state:"new", ticket:"Tck #714830", client:"acq", how:["tech","hdr"], act:"Aperto Tck #714830 in ITSM per Acque Lario Sagl e assegnato a MB."}},
-      {id:3, at:"07:40", from:"g.bernasconi@laboratorioesempio.ch", fromName:"Giulia Bernasconi", subj:"Re: Tck #714821 - Spettrofotometro: errore lampada",
+      {id:3, at:"07:40", from:"g.bernasconi@lidoceresio.ch", fromName:"Giulia Bernasconi", subj:"Re: Tck #714821 - Fotometro del cloro: errore lampada",
        hdr:[["In-Reply-To","<p8Hh2kQmL0aZ1x@itsm.efuture.it>"]],
        body:"Buongiorno, è possibile un passaggio domani mattina? Grazie.",
        res:{state:"ok", ticket:"Tck #714821", client:"lab", how:["reply","subj"], act:"Aggiunto a Tck #714821 in ITSM. Notificato il tecnico MB nell'app."}},
@@ -795,10 +795,10 @@ function fresh(){
        hdr:[],
        body:"Buongiorno, vorremmo un preventivo per la manutenzione annuale di due centrifughe.",
        res:{state:"warn", ticket:"", client:"", how:[], act:"Mittente sconosciuto e nessun riferimento a un ticket. Scegli il cliente o crealo nel sistema dei ticket."}},
-      {id:6, at:"ieri 17:48", from:"m.rossi@caseificiovalle.ch", fromName:"Marco Rossi", subj:"Analizzatore latte",
+      {id:6, at:"ieri 17:48", from:"m.rossi@cartieravalle.ch", fromName:"Marco Rossi", subj:"Analizzatore ossigeno disciolto",
        hdr:[],
        body:"Buonasera, l'analizzatore dà letture instabili da due giorni. Potete passare?",
-       res:{state:"new", ticket:"Tck #714139", client:"cas", how:["from"], act:"Prima mail senza riferimenti: aperto Tck #714139 in ITSM per Caseificio Valle SA."}}
+       res:{state:"new", ticket:"Tck #714139", client:"cas", how:["from"], act:"Prima mail senza riferimenti: aperto Tck #714139 in ITSM per Cartiera Valle SA."}}
     ]
   };
 }
@@ -1390,7 +1390,7 @@ const TUTORIALS = [
     steps:[
       {who:"Console", t:"Nuovo cliente", d:"In <b>Clienti</b> tocca <b>+ Nuovo cliente</b>."},
       {who:"Console", t:"Dati principali", d:"Ragione sociale, città e dominio delle mail."},
-      {who:"Console", t:"Dominio delle mail", d:"Per esempio <b>caseificiovalle.ch</b>: le mail da quel dominio vengono riconosciute."},
+      {who:"Console", t:"Dominio delle mail", d:"Per esempio <b>cartieravalle.ch</b>: le mail da quel dominio vengono riconosciute."},
       {who:"Console", t:"Contatti", d:"Nome, mail e <b>telefono</b> (con +39 o il prefisso del paese). <b>+ Aggiungi contatto</b> per altri."},
       {who:"Console", t:"Crea cliente", d:"Compare con logo e pulsante <b>WhatsApp</b>."},
       {who:"App", t:"Il tecnico lo trova", d:"In <b>Clienti</b> e tra le proposte di <b>Inserisci</b>, con il pulsante verde."}
@@ -1773,7 +1773,7 @@ function simulaMsg(){
     done(localSort(b));
   });
   $("#sm-via").onchange = ()=>{ const w = $("#sm-via").value==="whatsapp"; $("#sm-fl").textContent = w ? "Numero di telefono" : "Mail del mittente"; $("#sm-sw").hidden = w;
-    $("#sm-from").value = w ? "+41 78 655 01 90" : "s.fontana@acquelario.ch"; $("#sm-subj").value = w ? "" : "Il pH-metro non si accende"; $("#sm-text").value = w ? "Ecco la foto del display, segna ancora valori strani" : "Buongiorno, da stamattina il pH-metro non si accende."; };
+    $("#sm-from").value = w ? "+41 78 655 01 90" : "s.fontana@acquelario.ch"; $("#sm-subj").value = w ? "" : "L'analizzatore di torbidità non si accende"; $("#sm-text").value = w ? "Ecco la foto del display, segna ancora valori strani" : "Buongiorno, da stamattina l'analizzatore di torbidità non si accende."; };
 }
 /* senza server (pagina di prova): stesse regole in breve */
 const phoneDigits = x => String(x||"").replace(/\D/g,"").replace(/^00/,"");
@@ -1895,7 +1895,7 @@ function ticket(){
         <label class="field" id="nt-k-w"><span>Chi lo chiede</span><select class="input" id="nt-k"><option value="">Scegli prima il cliente</option></select></label>
         <label class="field" ${ROLE==="cliente"?"hidden":""}><span>Fornitore coinvolto (facoltativo)</span><select class="input" id="nt-forn"><option value="">Nessuno</option>${liveSuppliers().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label>
         <label class="field" ${ROLE==="cliente"?"hidden":""}><span>Tecnico</span><select class="input" id="nt-tech"><option value="">Da assegnare</option>${TECHS.filter(alive).map(t=>`<option value="${esc(t.ini)}">${t.ini} · ${esc(t.name||t.nome||"")}</option>`).join("")}</select></label>
-        <label class="field wide"><span>Richiesta</span><input class="input" id="nt-title" maxlength="120" placeholder="Es. Bilancia analitica: non si accende" required></label>
+        <label class="field wide"><span>Richiesta</span><input class="input" id="nt-title" maxlength="120" placeholder="Es. Analizzatore di cloro: non si accende" required></label>
         <label class="field wide"><span>Descrizione (facoltativa)</span><textarea class="input" id="nt-descr" rows="7" maxlength="4000" placeholder="Cosa succede, da quando, eventuali messaggi di errore"></textarea></label>
         <div class="field wide"><span>Foto o documenti (facoltativi)</span><div class="mf-atts"><label class="btn small">📎 Allega<input type="file" id="nt-file" multiple accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt,.zip" hidden></label> <span id="nt-files"></span></div></div>
       </div>
@@ -2407,7 +2407,7 @@ function clientForm(c, tipo){
       <label class="field"><span>Tipo</span><select class="input" id="cf-tipo"><option value="cliente" ${T==="cliente"?"selected":""}>Cliente</option><option value="fornitore" ${T==="fornitore"?"selected":""}>Fornitore</option></select></label>
       <label class="field wide"><span>Ragione sociale</span><input class="input" id="cf-name" required maxlength="120" value="${esc(c.name)}"></label>
       <label class="field"><span>Città</span><input class="input" id="cf-city" maxlength="60" value="${esc(c.city||"")}"></label>
-      <label class="field wide"><span>Dominio delle mail</span><input class="input" id="cf-dom" placeholder="es. caseificiovalle.ch" value="${esc(c.dom||"")}"></label>
+      <label class="field wide"><span>Dominio delle mail</span><input class="input" id="cf-dom" placeholder="es. cartieravalle.ch" value="${esc(c.dom||"")}"></label>
     </div>
     <div class="field"><span>Contatti (le persone con cui si parla)</span><div id="cf-contacts">${(c.contacts||[]).map(contactRow).join("")}</div>
       <button class="linkback" type="button" id="cf-addc">+ Aggiungi contatto</button></div>
@@ -2774,8 +2774,8 @@ document.querySelectorAll("#rolesw [data-role]").forEach(b=>b.onclick=()=>setRol
 
 /* registro locale per la versione di prova senza backend */
 const AUDIT_DEMO = [
-  {at:"2026-11-10T09:12:00", user:"tecnico@farm.it", azione:"Messaggio inoltrato dall'app", dettaglio:"Caseificio Valle SA · Tck #714139", area:"app"},
-  {at:"2026-11-10T08:41:00", user:"g.verdi", azione:"Mail verificata", dettaglio:"Richiesta preventivo manutenzione → Vini Collina SA", area:"posta"},
+  {at:"2026-11-10T09:12:00", user:"tecnico@farm.it", azione:"Messaggio inoltrato dall'app", dettaglio:"Cartiera Valle SA · Tck #714139", area:"app"},
+  {at:"2026-11-10T08:41:00", user:"g.verdi", azione:"Mail verificata", dettaglio:"Richiesta preventivo manutenzione → Birrificio Collina SA", area:"posta"},
   {at:"2026-11-10T08:30:00", user:"g.verdi", azione:"Accesso alla console", dettaglio:"", area:"accesso"},
   {at:"2026-11-10T08:05:00", user:"l.bianchi", azione:"Tecnico creato", dettaglio:"gn@efuture.it", area:"tecnici"},
   {at:"2026-11-09T18:20:00", user:"admin", azione:"Backup scaricato", dettaglio:"", area:"backup"},
@@ -2789,7 +2789,7 @@ let USERS_LOCAL = [
   {user:"l.bianchi", nome:"Laura Bianchi", mail:"l.bianchi@efuture.it", profilo:"resp", attivo:true, ultimo:"2026-11-10T08:02:00"},
   {user:"g.verdi", nome:"Giulia Verdi", mail:"g.verdi@efuture.it", profilo:"op", attivo:true, ultimo:"2026-11-10T08:30:00"},
   {user:"a.neri", nome:"Andrea Neri", mail:"a.neri@efuture.it", profilo:"agent", attivo:true, aree:["a-sud","a-it"], ultimo:"2026-11-10T07:58:00"},
-  {user:"m.rossi", nome:"Marco Rossi", mail:"m.rossi@caseificiovalle.ch", profilo:"cliente", cliente:"cas", attivo:true, ultimo:"2026-11-09T16:12:00"},
+  {user:"m.rossi", nome:"Marco Rossi", mail:"m.rossi@cartieravalle.ch", profilo:"cliente", cliente:"cas", attivo:true, ultimo:"2026-11-09T16:12:00"},
   {user:"p.neri", nome:"Paolo Neri", mail:"p.neri@efuture.it", profilo:"op", attivo:false, ultimo:"2026-10-02T11:10:00"}
 ];
 const fmtDate = iso => { if(!iso) return "—"; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-CH",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}); };
@@ -3356,7 +3356,7 @@ function aspettoView(){
       <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f3f6fa;color:#26364a">
         <div style="display:flex;align-items:center;gap:6px;padding:8px;background:#eaf0f6">${logo?`<img src="${esc(logo)}" alt="" style="width:20px;height:20px;object-fit:contain">`:`<span style="width:20px;height:20px;border-radius:6px;background:${g};display:inline-block"></span>`}<b style="font-size:12px;color:#0b1622">${esc(c.nome)}</b></div>
         <div style="padding:10px;display:flex;flex-direction:column;gap:8px"><b style="color:#0b1622">Riepilogo</b>
-          <div style="background:#fff;border:1px solid #d6dfe9;border-radius:10px;padding:8px;font-size:12px"><span style="background:${a}1a;color:${a};border-radius:999px;padding:1px 8px;font-weight:600">In lavorazione</span> <b>Tck #1042</b><div>Spettrofotometro: errore lampada</div></div>
+          <div style="background:#fff;border:1px solid #d6dfe9;border-radius:10px;padding:8px;font-size:12px"><span style="background:${a}1a;color:${a};border-radius:999px;padding:1px 8px;font-weight:600">In lavorazione</span> <b>Tck #1042</b><div>Fotometro del cloro: errore lampada</div></div>
           <span style="align-self:flex-start;background:${g};color:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:600">+ Nuovo ticket</span></div></div></div>`; };
   const syncV = () => { $("#as-pv").textContent = $("#as-p").value.toUpperCase(); $("#as-sv").textContent = $("#as-s").value.toUpperCase(); document.querySelectorAll("[data-pal]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.pal===$("#as-p").value+","+$("#as-s").value))); demo(); };
   ["#as-p","#as-s"].forEach(k=>$(k).oninput = syncV); $("#as-nome").oninput = demo;
@@ -3497,7 +3497,7 @@ FROM contatti p`
 };
 const ITSM_COLS = {
   tickets:[["id","numero del ticket (diventa «Tck #numero»)",1],["client_id","id del cliente, lo stesso della query clienti",1],["title","richiesta",1],["state","stato: Aperto, In lavorazione, Pianificato, In attesa cliente, In attesa ricambio, Chiuso (altri nomi vengono interpretati)",1],["technician","iniziali, mail o nome del tecnico in Ticket Farm"],["urgent","1 / 0"],["updated","ultima modifica (data e ora)"],["opened","data di apertura"],["contact_id","id della persona che ha chiesto"],["message_id","Message-ID dell'ultima mail mandata da ITSM (per riconoscere le risposte)"],["planned","data e ora dell'intervento"],["origin","da dove è arrivato (Mail, Telefono…)"]],
-  clients:[["id","id del cliente",1],["name","ragione sociale",1],["city","città"],["domain","dominio delle mail, es. caseificiovalle.ch"]],
+  clients:[["id","id del cliente",1],["name","ragione sociale",1],["city","città"],["domain","dominio delle mail, es. cartieravalle.ch"]],
   contacts:[["id","id della persona",1],["client_id","id del suo cliente",1],["name","nome e cognome",1],["mail","mail"],["phone","telefono (serve per WhatsApp)"],["role","ruolo"]]
 };
 function itsmPage(){
@@ -3605,10 +3605,10 @@ function office365(){
       {ok:true, t:"Posta in arrivo di "+mb, d:"128 mail, 3 da leggere"},
       {ok:true, t:"Contatti di "+mb, d:"42 contatti"}],
       messages:[
-        {at:"10/11 09:12", fromName:"Tecnico Zona Sud", from:"tecnico@farm.it", subj:"Re: Tck #714139 - Analizzatore latte: letture instabili", hdr:[["In-Reply-To",""],["X-TicketFarm-Ora-Messaggio",""]]},
-        {at:"10/11 08:47", fromName:"Giulia Bernasconi", from:"g.bernasconi@laboratorioesempio.ch", subj:"Re: Tck #714821 - Spettrofotometro: errore lampada", hdr:[["In-Reply-To",""]]},
+        {at:"10/11 09:12", fromName:"Tecnico Zona Sud", from:"tecnico@farm.it", subj:"Re: Tck #714139 - Ossigeno disciolto in caldaia: letture instabili", hdr:[["In-Reply-To",""],["X-TicketFarm-Ora-Messaggio",""]]},
+        {at:"10/11 08:47", fromName:"Giulia Bernasconi", from:"g.bernasconi@lidoceresio.ch", subj:"Re: Tck #714821 - Fotometro del cloro: errore lampada", hdr:[["In-Reply-To",""]]},
         {at:"10/11 08:05", fromName:"Tecnico Zona Sud", from:"tecnico@farm.it", subj:"Messaggio WhatsApp - Acque Lario Sagl", hdr:[["X-TicketFarm-Cliente",""]]},
-        {at:"09/11 17:48", fromName:"Marco Rossi", from:"m.rossi@caseificiovalle.ch", subj:"Analizzatore latte", hdr:[]}]}, true), 700);
+        {at:"09/11 17:48", fromName:"Marco Rossi", from:"m.rossi@cartieravalle.ch", subj:"Analizzatore ossigeno disciolto", hdr:[]}]}, true), 700);
   };
 }
 
@@ -3694,7 +3694,7 @@ const DEMO_ACCOUNTS = [
   {user:"amministratore@efuture.it", nome:"Amministratore", profilo:"admin"},
   {user:"responsabile@farm.it", nome:"Laura Bianchi", profilo:"resp"},
   {user:"tecnico@farm.it", nome:"Tecnico Zona Sud", profilo:"op"},
-  {user:"marco.rossi.caseificio@gmail.com", nome:"Marco Rossi", profilo:"cliente", cliente:"cas"}];
+  {user:"marco.rossi.cartiera@gmail.com", nome:"Marco Rossi", profilo:"cliente", cliente:"cas"}];
 const DEMO_PASS = "ticketfarm";
 const OFF_USER = {user:"admin", password:(()=>{ try{ return localStorage.getItem("tf-admin-pass-prova"); }catch(e){ return null; } })() || "admin123"};
 /* versione di prova online: verifica in due passaggi, passkey e nuova password funzionano davvero ma restano in questo browser */
@@ -4061,7 +4061,9 @@ function boot(){
     BACKEND = false; applyBrand(lsGet("tf-brand", BRAND));
     $("#lg-pk").hidden = !(window.PublicKeyCredential && window.isSecureContext);
     /* versione di prova (senza server): il login si chiede a ogni apertura */
-    try{ localStorage.removeItem("tf-admin-in"); }catch(e){}
+    try{ localStorage.removeItem("tf-admin-in");
+      /* dati di prova cambiati (clienti tipo Swan Analitica): si riparte dai nuovi */
+      if(localStorage.getItem("tf-demo-ver") !== "2"){ ["tf-world", "tf-cdemo", "tf-admin-world", "tf-bridge-base", "tf-admin-seen"].forEach(k=>localStorage.removeItem(k)); localStorage.setItem("tf-demo-ver", "2"); location.reload(); return; } }catch(e){}
     showLogin(OFF_USER);
   });
 }
