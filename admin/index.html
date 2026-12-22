@@ -533,7 +533,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <section class="login" id="login" hidden>
   <form class="login-box" id="login-form" autocomplete="on">
     <div class="logo"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="lgo2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e6ff0"/><stop offset=".55" stop-color="#1aa0e8"/><stop offset="1" stop-color="#19c9c9"/></linearGradient><linearGradient id="lgg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8a"/><stop offset=".5" stop-color="#d9ab45"/><stop offset="1" stop-color="#b88424"/></linearGradient></defs><path d="M40 6C25.6 6 15 16.8 15 30.4 15 48 40 70 40 70S65 48 65 30.4C65 16.8 54.4 6 40 6Z" fill="none" stroke="url(#lgo2)" stroke-width="5.5" stroke-linejoin="round"/><rect x="27" y="21" width="26" height="19" rx="3.5" fill="none" stroke="url(#lgg2)" stroke-width="4"/><path d="M28.5 23.5 L40 32 L51.5 23.5" fill="none" stroke="url(#lgg2)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ticket<em>Farm</em></span></div>
-    <div><h1>Accedi alla console</h1><p class="sub">Riservata all'ufficio.</p></div>
+    <div><h1 id="lg-title">Accedi alla console</h1><p class="sub" id="lg-sub">Riservata all'ufficio.</p></div>
     <div id="login-hint"></div>
     <div class="field lg-uf"><span>Utente <button type="button" class="ibtn" id="lg-help" hidden aria-expanded="false" aria-controls="lg-pop" title="Utenti di prova">i</button></span>
       <div class="lg-pop" id="lg-pop" hidden></div><input class="input" id="lg-user" aria-label="Utente" autocomplete="username" required></div>
@@ -576,6 +576,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/simplewebauthn-browser-14.0.0.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="corelogin.js"></script>
 <script src="trades.js"></script>
 <script src="vendor/qrcode-generator-2.0.4.js"></script>
 <script>
@@ -878,7 +880,7 @@ let CANALI = {local:false, wa:true, waNumber:"+41 91 600 00 00", inbox:false, si
 let SETTINGS = (()=>{ try{ return JSON.parse(localStorage.getItem("tf-admin-settings")||"null"); }catch(e){ return null; } })() || {support:"support@efuture.it", graph:{tenant:"", clientId:"", secretSet:false, mailbox:"", readMail:true, readContacts:true, sendMail:true, every:5}};
 let TOKEN = ""; try{ TOKEN = localStorage.getItem("tf-admin-token") || ""; }catch(e){}
 /* percorso sotto cui è pubblicata la console (es. /ticketfarm quando divide l'indirizzo con il Core di CompliFarm) */
-const ROOT = location.pathname.replace(/\/admin(\/.*)?$/, "").replace(/\/$/, "");
+const ROOT = typeof window.TF_API_ROOT === "string" ? window.TF_API_ROOT : location.pathname.replace(/\/admin(\/.*)?$/, "").replace(/\/$/, "");
 /* accesso gestito dal Core di CompliFarm: {nome, login} letti da /api/brand; null = utenti e password di Ticket Farm */
 let CORE = null;
 const H = () => TOKEN ? {Authorization: "Bearer "+TOKEN} : {};
@@ -3984,24 +3986,36 @@ function paintMe(){ if(!ME) return; paintNotices(); pollNotice(); $("#me-ini").t
 /* accesso dal Core: niente password qui; si entra con la sessione del Core già aperta nello stesso browser */
 function coreLogin(auto){
   const box = $("#login-hint"); $("#lg-go").disabled = true;
-  fetch("/api/core/session", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin"})
-    .then(r=>r.json().then(j=>({ok:r.ok, status:r.status, j})))
-    .then(({ok, status, j})=>{
+  return TFCore.session("").then(({ok, status, j})=>{
       if(ok && j.token) return finishLogin(j);
-      if(ok && j.tech){ box.innerHTML = `<p class="note">Il tuo account usa l'<b>app del tecnico</b>: <a href="${esc(ROOT+"/app/")}">apri l'app</a>.</p>`; return; }
-      if(status === 401){ if(!auto || TOKEN) box.innerHTML = `<p class="note">Prima entra in <b>${esc(CORE.nome)}</b>, poi torna qui e tocca di nuovo «Accedi».</p>`; return; }
+      if(ok && j.tech){ box.innerHTML = `<p class="note">Il tuo account usa l'<b>app del tecnico</b> sul telefono.</p>`; return; }
+      if(status === 401){ if(!auto) box.innerHTML = `<p class="note">Accesso non riuscito: riprova.</p>`; return; }
       box.innerHTML = `<p class="note">${esc(j.error || "Accesso non riuscito")}</p>`;
     }).catch(()=>{ box.innerHTML = `<p class="note">Accesso non riuscito: riprova tra poco.</p>`; })
     .finally(()=>{ $("#lg-go").disabled = false; });
 }
+/* utente e password vanno al Core (stesso indirizzo), poi l'eventuale codice della verifica in due passaggi */
+function coreCredLogin(){
+  const user = $("#lg-user").value.trim(), password = $("#lg-pass").value, box = $("#login-hint");
+  if(!user || !password){ toast("Scrivi utente e password"); return; }
+  $("#lg-go").disabled = true;
+  TFCore.login(user, password).then(r=>{
+    $("#lg-go").disabled = false; $("#lg-pass").value = "";
+    if(r.error){ box.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
+    if(r.ok) return coreLogin(false);
+    panel2(`<h1>Verifica in due passaggi</h1><p class="sub">Scrivi il codice di 6 cifre dell'app di autenticazione (o un codice di recupero).</p>
+      <label class="field"><span>Codice</span><input class="input mono" id="c2-code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required></label>
+      <button class="btn primary" type="submit">Conferma</button><button class="linkback" type="button" id="l2-back" style="align-self:center">Indietro</button>`,
+      ()=>TFCore.code(r.ticket, $("#c2-code").value.trim()).then(x=>{ if(x.error){ toast(x.error); return; } $("#login2").hidden = true; $("#login").hidden = false; coreLogin(false); }));
+  }).catch(()=>{ $("#lg-go").disabled = false; box.innerHTML = `<p class="note">Accesso non riuscito: riprova tra poco.</p>`; });
+}
 function showLogin(hint){
   $("#login").hidden = false; $("#me-menu").hidden = true;
   const coreMode = !!(BACKEND && CORE);
-  ["#lg-pass","#lg-user"].forEach(x=>{ $(x).required = !coreMode; $(x).closest(".field").hidden = coreMode; });
   $("#lg-forgot").hidden = coreMode; if(coreMode) $("#lg-pk").hidden = true;
-  $("#lg-go").textContent = coreMode ? "Accedi con "+CORE.nome : "Accedi";
-  $("#lg-core").hidden = !coreMode; $("#lg-core").href = coreMode ? CORE.login : "#"; $("#lg-core").textContent = coreMode ? "Apri "+CORE.nome : "";
-  if(coreMode){ $("#login-hint").innerHTML = ""; coreLogin(true); return; }
+  $("#lg-core").hidden = !coreMode; $("#lg-core").href = coreMode ? CORE.login : "#"; $("#lg-core").textContent = coreMode ? "Password dimenticata o da cambiare? Vai a "+CORE.nome : "";
+  $("#lg-title").textContent = coreMode ? "Accedi a "+(BRAND.nome||"Ticket Farm") : "Accedi alla console"; $("#lg-sub").textContent = coreMode ? "Ufficio, tecnici e clienti." : "Riservata all'ufficio.";
+  if(coreMode){ $("#login-hint").innerHTML = `<p class="note">Entra con il tuo account di <b>${esc(CORE.nome)}</b>.</p>`; $("#lg-help").hidden = true; coreLogin(true); setTimeout(()=>$("#lg-user").focus(), 50); return; }
   /* in prova: i quattro utenti delle dimostrazioni, un clic per entrare */
   $("#login-hint").innerHTML = "";
   /* in prova: gli utenti delle dimostrazioni stanno dietro al pulsante (i) accanto a «Utente» */
@@ -4016,7 +4030,7 @@ function showLogin(hint){
 }
 $("#login-form").onsubmit = e => {
   e.preventDefault();
-  if(BACKEND && CORE) return coreLogin(false);
+  if(BACKEND && CORE) return coreCredLogin();
   const user = $("#lg-user").value.trim(), password = $("#lg-pass").value;
   if(!BACKEND){
     const acc = DEMO_ACCOUNTS.find(a=>a.user===user.toLowerCase());
@@ -4033,6 +4047,7 @@ $("#login-form").onsubmit = e => {
 };
 function logout(){
   if(LIVE && TOKEN) fetch("/api/admin/logout", {method:"POST", headers:H()}).catch(()=>{});
+  if(BACKEND && CORE) TFCore.logout();
   if(!LIVE) bridge(); TOKEN = ""; PLAT = { list:null, meta:null, filtro:"tutte", card:null, cardId:"", stats:null, upd:null, err:"" }; S.soc = null; try{ localStorage.removeItem("tf-admin-token"); localStorage.removeItem("tf-admin-in"); }catch(e){}
   showLogin(BACKEND ? HINT : OFF_USER);
 }

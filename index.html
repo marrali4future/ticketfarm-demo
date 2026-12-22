@@ -463,6 +463,7 @@ a.btn{text-decoration:none}
 </div>
 
 <script src="config.js"></script>
+<script src="corelogin.js"></script>
 <script src="trades.js"></script>
 <script src="vendor/qrcode-generator-2.0.4.js"></script>
 <script src="vendor/simplewebauthn-browser-14.0.0.umd.min.js"></script>
@@ -2029,23 +2030,40 @@ function renderCoreLogin(auto){
   const el = $("#login"), C = BRAND.accesso; el.hidden = false;
   el.innerHTML = `<button class="brand login-brand" id="l-brand" type="button" aria-label="Ticket Farm: rivedi l'introduzione">${$("#brand").innerHTML}</button><h2>Accedi a ${esc(BRAND.nome||"Ticket Farm")}</h2>
     <p class="sub">Entra con il tuo account di ${esc(C.nome)}: tecnici e clienti usano lo stesso accesso.</p>
-    <button class="btn primary block" id="core-go" type="button">Accedi con ${esc(C.nome)}</button>
-    <a class="linkbtn" id="core-open" href="${esc(C.login)}" style="align-self:center;text-align:center">Apri ${esc(C.nome)}</a>
+    <label class="field"><span>Utente o mail</span><input class="input" id="core-user" autocomplete="username"></label>
+    <label class="field"><span>Password</span><input class="input" id="core-pass" type="password" autocomplete="current-password"></label>
+    <button class="btn primary block" id="core-go" type="button">Accedi</button>
+    <a class="linkbtn" href="${esc(C.login)}" style="align-self:center;text-align:center">Password dimenticata o da cambiare? Vai a ${esc(C.nome)}</a>
     <div id="core-msg"></div>`;
   $("#l-brand").onclick = replayIntro;
   const msg = h => { $("#core-msg").innerHTML = h ? `<div class="banner">${h}</div>` : ""; };
-  const go = quiet => { $("#core-go").disabled = true;
-    fetch(API+"/api/core/session", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin"})
-      .then(r=>r.json().then(j=>({ok:r.ok, status:r.status, j})))
-      .then(({ok, status, j})=>{
-        if(ok && j.tech) return loginDone({token:j.tech});
-        if(ok && j.token && (j.me||{}).profilo==="cliente"){ CTOKEN = j.token; try{ localStorage.setItem("tf-ctoken", j.token); }catch(e){} rememberSoc(j.token); el.hidden = true; startClient(); return; }
-        if(ok && j.token) return msg(`Il tuo account è dell'ufficio: usa la <a href="${esc(API+"/admin/")}">console</a>.`);
-        if(status === 401) return quiet ? msg("") : msg(`Prima entra in <b>${esc(C.nome)}</b>, poi torna qui e tocca «Accedi».`);
-        msg(esc(j.error || "Accesso non riuscito"));
-      }).catch(()=>msg("Accesso non riuscito: riprova tra poco.")).finally(()=>{ $("#core-go").disabled = false; }); };
-  $("#core-go").onclick = ()=>go(false);
-  if(auto !== false) go(true);
+  /* sessione del Core già aperta (o appena aperta): Ticket Farm chiede chi sei */
+  const enter = quiet => TFCore.session(API).then(({ok, status, j})=>{
+      if(ok && j.tech) return loginDone({token:j.tech});
+      if(ok && j.token && (j.me||{}).profilo==="cliente"){ CTOKEN = j.token; try{ localStorage.setItem("tf-ctoken", j.token); }catch(e){} rememberSoc(j.token); el.hidden = true; startClient(); return; }
+      if(ok && j.token) return msg("Il tuo account è dell'ufficio: usa Ticket Farm dal computer.");
+      if(status === 401) return quiet ? msg("") : msg("Accesso non riuscito: riprova.");
+      msg(esc(j.error || "Accesso non riuscito"));
+    }).catch(()=>msg("Accesso non riuscito: riprova tra poco."));
+  const go = () => {
+    const user = $("#core-user").value.trim(), pass = $("#core-pass").value;
+    if(!user || !pass){ toast("Scrivi utente e password"); return; }
+    $("#core-go").disabled = true;
+    TFCore.login(user, pass).then(r=>{
+      $("#core-go").disabled = false; $("#core-pass").value = "";
+      if(r.error) return msg(esc(r.error));
+      if(r.ok) return enter(false);
+      el.innerHTML = `<h2>Verifica in due passaggi</h2><p class="sub">Scrivi il codice di 6 cifre dell'app di autenticazione (o un codice di recupero).</p>
+        <label class="field"><span>Codice</span><input class="input mono" id="core-code" inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+        <button class="btn primary block" id="core-ok" type="button">Conferma</button><button class="linkbtn" id="core-back" type="button" style="align-self:center">Indietro</button><div id="core-msg"></div>`;
+      $("#core-back").onclick = ()=>renderCoreLogin(false);
+      $("#core-ok").onclick = ()=>TFCore.code(r.ticket, $("#core-code").value.trim()).then(x=>x.error ? msg(esc(x.error)) : enter(false));
+      setTimeout(()=>$("#core-code").focus(), 50);
+    }).catch(()=>{ $("#core-go").disabled = false; msg("Accesso non riuscito: riprova tra poco."); });
+  };
+  $("#core-go").onclick = go;
+  $("#core-pass").onkeydown = e => { if(e.key==="Enter") go(); };
+  if(auto !== false) enter(true);
 }
 function renderLogin(){
   if(coreMode()) return renderCoreLogin();
@@ -2089,6 +2107,7 @@ function logout(){
   /* «Esci» chiude la sessione anche sul server */
   if(API && TOKEN) fetch(API+"/api/app/logout", {method:"POST", headers:{"Authorization":"Bearer "+TOKEN}}).catch(()=>{});
   if(API && CTOKEN) fetch(API+"/api/admin/logout", {method:"POST", headers:{"Authorization":"Bearer "+CTOKEN}}).catch(()=>{});
+  if(coreMode()) TFCore.logout();
   saveWorld(); const wasClient = !!CTOKEN; TOKEN = ""; CTOKEN = "";
   try{ localStorage.removeItem("tf-token"); localStorage.removeItem("tf-ctoken"); }catch(e){}
   if(wasClient){ location.reload(); return; }   /* si torna all'app del tecnico pulita */
