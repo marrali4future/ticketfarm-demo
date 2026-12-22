@@ -541,6 +541,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     <button class="btn primary" type="submit" id="lg-go">Accedi</button>
     <button class="btn" type="button" id="lg-pk" hidden>🔑 Accedi con passkey</button>
     <button class="linkback" type="button" id="lg-forgot" style="align-self:center">Password dimenticata?</button>
+    <a class="linkback" id="lg-core" href="#" hidden style="align-self:center"></a>
   </form>
 </section>
 
@@ -704,7 +705,7 @@ function waBtn(tel){
 function logo(c){
   const ini = c.name.replace(/\b(SA|Sagl|Srl|SpA|AG|GmbH)\b/g,"").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
   let h = 0; for(const ch of c.name) h = (h*31 + ch.charCodeAt(0)) % 360;
-  const src = c.dom ? (LIVE ? "/api/app/logo?d=" : "https://www.google.com/s2/favicons?sz=128&domain=") + encodeURIComponent(c.dom) : "";
+  const src = c.dom ? (LIVE ? ROOT+"/api/app/logo?d=" : "https://www.google.com/s2/favicons?sz=128&domain=") + encodeURIComponent(c.dom) : "";
   return `<span class="lav" style="--h:${h}" aria-hidden="true">${esc(ini)}${src?`<img src="${src}" alt="" loading="lazy" onload="if(this.naturalWidth&&this.naturalWidth<=16)this.remove()" onerror="this.remove()">`:""}</span>`;
 }
 const TECHS = [
@@ -822,7 +823,7 @@ const trade = id => MEST_ALL.find(x=>x.id===id) || null;
 /* icona di un mestiere: quella caricata (PNG) o quella del catalogo, nel colore del mestiere */
 function tradeIcon(m, size){
   size = size || 18; if(!m) return "";
-  if(m.img && (LIVE||BACKEND)) return `<img class="mi-img" src="/api/trades/icon/${esc(m.id)}?v=${esc(m.v||"")}" alt="" width="${size+8}" height="${size+8}">`;
+  if(m.img && (LIVE||BACKEND)) return `<img class="mi-img" src="${ROOT}/api/trades/icon/${esc(m.id)}?v=${esc(m.v||"")}" alt="" width="${size+8}" height="${size+8}">`;
   if(m.imgData) return `<img class="mi-img" src="${esc(m.imgData)}" alt="" width="${size+8}" height="${size+8}">`;
   return `<span class="mi" style="background:${esc(m.colore||"#2563eb")};width:${size+8}px;height:${size+8}px">${TR.svg(m.icona, size-2)}</span>`;
 }
@@ -840,7 +841,7 @@ function brandCss(b){
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--accent:${L};--accent-soft:${soft(L,.10)}}}
 :root[data-theme="light"]{--accent:${L};--accent-soft:${soft(L,.10)}}`;
 }
-function brandLogoSrc(b){ return b.logoData || (b.logo===true && (LIVE||BACKEND) ? "/api/brand/logo?v="+(b.v||0)+(socQ()?"&"+socQ():"") : (typeof b.logo==="string" && b.logo.startsWith("data:image/") ? b.logo : "")); }
+function brandLogoSrc(b){ return b.logoData || (b.logo===true && (LIVE||BACKEND) ? ROOT+"/api/brand/logo?v="+(b.v||0)+(socQ()?"&"+socQ():"") : (typeof b.logo==="string" && b.logo.startsWith("data:image/") ? b.logo : "")); }
 function applyBrand(b){
   BRAND = b || BRAND;
   let st = document.getElementById("brand-css"); if(!st){ st = document.createElement("style"); st.id = "brand-css"; document.head.appendChild(st); }
@@ -876,12 +877,16 @@ let ITSM_CFG = (()=>{ try{ return JSON.parse(localStorage.getItem("tf-admin-itsm
 let CANALI = {local:false, wa:true, waNumber:"+41 91 600 00 00", inbox:false, sim:true};
 let SETTINGS = (()=>{ try{ return JSON.parse(localStorage.getItem("tf-admin-settings")||"null"); }catch(e){ return null; } })() || {support:"support@efuture.it", graph:{tenant:"", clientId:"", secretSet:false, mailbox:"", readMail:true, readContacts:true, sendMail:true, every:5}};
 let TOKEN = ""; try{ TOKEN = localStorage.getItem("tf-admin-token") || ""; }catch(e){}
+/* percorso sotto cui è pubblicata la console (es. /ticketfarm quando divide l'indirizzo con il Core di CompliFarm) */
+const ROOT = location.pathname.replace(/\/admin(\/.*)?$/, "").replace(/\/$/, "");
+/* accesso gestito dal Core di CompliFarm: {nome, login} letti da /api/brand; null = utenti e password di Ticket Farm */
+let CORE = null;
 const H = () => TOKEN ? {Authorization: "Bearer "+TOKEN} : {};
 /* sessione chiusa (password cambiata altrove, «Esci» da un'altra finestra, reset): si torna al login invece di mostrare l'errore */
 { const f0 = window.fetch.bind(window);
-  window.fetch = (u, o) => f0(u, o).then(r => {
+  window.fetch = (u, o) => f0(typeof u === "string" && /^\/(?!\/)/.test(u) ? ROOT + u : u, o).then(r => {
     if(r.status === 401 && TOKEN && o && o.headers && o.headers.Authorization)
-      r.clone().json().then(j => { if(j && j.error === "accesso richiesto" && TOKEN){ logout(); toast("Sessione chiusa: rientra con la tua password"); } }).catch(()=>{});
+      r.clone().json().then(j => { if(j && j.error === "accesso richiesto" && TOKEN){ logout(); toast(CORE ? "Sessione chiusa: rientra da "+CORE.nome : "Sessione chiusa: rientra con la tua password"); } }).catch(()=>{});
     return r; }); }
 const post = (u, b) => fetch(u, {method:"POST", headers:{"Content-Type":"application/json", ...H()}, body:JSON.stringify(b)}).then(r => r.ok ? r.json() : r.json().then(j => Promise.reject(new Error(j.error || r.status))));
 
@@ -1011,12 +1016,13 @@ const platErr = err => { PLAT.err = err.message; $("#main").innerHTML = `<div cl
 
 /* conferma delle azioni pericolose: codice della verifica in due passaggi (in prova senza verifica: la password) */
 function stepField(){
+  if(CORE && ME && ME.core) return "";   /* accesso dal Core con verifica in due passaggi: già confermato all'ingresso */
   if(ME && ME.twofa) return `<label class="field"><span>Codice della verifica in due passaggi</span><input class="input mono" id="pf-conf" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required placeholder="6 cifre"></label>`;
   if(BACKEND && ME && ME.liveMode) return `<p class="note">🔐 Per le azioni della piattaforma attiva prima la <b>verifica in due passaggi</b> (Profilo → Sicurezza).</p>`;
   return `<label class="field"><span>La tua password, per confermare</span><input class="input" id="pf-conf" type="password" autocomplete="current-password" required></label>`;
 }
 const stepVal = () => { const f = $("#pf-conf"); return f ? f.value.trim() : ""; };
-const canStep = () => !(BACKEND && ME && ME.liveMode && !ME.twofa);
+const canStep = () => !!(CORE && ME && ME.core) || !(BACKEND && ME && ME.liveMode && !ME.twofa);
 function platForm(html, onOk){
   openEditor(html, ()=>{ if(!BACKEND){ closeEditor(); demoOnly(); return; } if(!canStep()){ toast("Attiva prima la verifica in due passaggi"); return; }
     const b = $("#ed-form").querySelector('button[type="submit"]'); if(b) b.disabled = true;
@@ -1100,6 +1106,7 @@ function socNew(){
       <label class="field"><span>Settore</span><select class="input" id="pf-settore">${settori.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("")}</select></label>
       <label class="field"><span>Nome dell'amministratore</span><input class="input" id="pf-anome" required maxlength="80"></label>
       <label class="field"><span>Mail dell'amministratore</span><input class="input" id="pf-amail" type="email" required maxlength="120"></label>
+      ${CORE ? `<label class="field wide"><span>MSP in ${esc(CORE.nome)}</span><input class="input mono" id="pf-core" maxlength="64" autocomplete="off"><small class="dim">Codice (id) dell'MSP nel Core: i suoi utenti entrano in questa società.</small></label>` : ""}
       <div class="field wide"><span>Piano</span><div class="soc-plans">
         <label class="check panel"><input type="radio" name="pf-piano" value="prova" checked> <span><b>Prova gratuita</b><br><span class="dim">${P.giorni} giorni · al massimo ${P.maxUtenti} utenti e ${esc(fmtMB(P.maxSpazioMB))}</span></span></label>
         <label class="check panel"><input type="radio" name="pf-piano" value="contratto"> <span><b>Contratto</b><br><span class="dim">date e limiti scelti da voi</span></span></label></div></div>
@@ -1108,10 +1115,10 @@ function socNew(){
       <label class="field"><span>Utenti attivi al massimo</span><input class="input mono" id="pf-ut" type="number" min="0" max="100000"><small class="dim">0 = senza limite</small></label>
       <label class="field"><span>Spazio al massimo</span>${spazioSel(P.maxSpazioMB)}</label>
     </div>
-    <p class="note">✉️ L'amministratore riceve una mail con il link per scegliere la password (valido 24 ore): nessuno sceglie la password al posto suo. Alla scadenza la società passa in <b>sola lettura</b> per 15 giorni (vede ed esporta i suoi dati, non lavora), poi viene sospesa.</p>
+    <p class="note">${CORE ? `🔐 L'amministratore entra da <b>${esc(CORE.nome)}</b> con questa mail (nessun invito, nessuna password in Ticket Farm).` : `✉️ L'amministratore riceve una mail con il link per scegliere la password (valido 24 ore): nessuno sceglie la password al posto suo.`} Alla scadenza la società passa in <b>sola lettura</b> per 15 giorni (vede ed esporta i suoi dati, non lavora), poi viene sospesa.</p>
     ${stepField()}
-    <div class="actions"><button class="btn primary" type="submit">Crea e invia l'invito</button><button class="btn" type="button" data-close>Annulla</button></div>`,
-  ()=>post(PAPI+"/societa", {nome:$("#pf-nome").value, id:$("#pf-id").value.trim().toLowerCase(), settore:$("#pf-settore").value, adminNome:$("#pf-anome").value, adminMail:$("#pf-amail").value.trim(),
+    <div class="actions"><button class="btn primary" type="submit">${CORE ? "Crea la società" : "Crea e invia l'invito"}</button><button class="btn" type="button" data-close>Annulla</button></div>`,
+  ()=>post(PAPI+"/societa", {nome:$("#pf-nome").value, id:$("#pf-id").value.trim().toLowerCase(), settore:$("#pf-settore").value, adminNome:$("#pf-anome").value, adminMail:$("#pf-amail").value.trim(), core:$("#pf-core") ? $("#pf-core").value.trim() : undefined,
       piano:$('[name="pf-piano"]:checked').value, attivazione:$("#pf-att").value, scadenza:$("#pf-sc").value, maxUtenti:$("#pf-ut").value, maxSpazioMB:$("#pf-spazio").value, conferma:stepVal()})
     .then(r=>{ PLAT.list = null; render(); if(r.demoLink){ openEditor(`<h2>Società creata</h2><p>Modalità prova: la mail non parte davvero. Link dell'invito per l'amministratore:</p><p class="mono" style="word-break:break-all">${esc(r.demoLink)}</p><div class="actions"><button class="btn" type="button" data-close>Chiudi</button></div>`, ()=>{}); } else { closeEditor(); toast("Società creata: invito mandato all'amministratore"); } }));
   const nome = $("#pf-nome"), id = $("#pf-id"); let touched = false;
@@ -1134,10 +1141,11 @@ function socEdit(s){
       <label class="field"><span>Scadenza</span><input class="input mono" type="date" id="pf-sc" value="${esc(s.scadenza||"")}" required></label>
       <label class="field"><span>Utenti attivi al massimo</span><input class="input mono" id="pf-ut" type="number" min="0" max="100000" value="${+s.maxUtenti||0}"><small class="dim">0 = senza limite (la prova ne ha al massimo 5)</small></label>
       <label class="field"><span>Spazio al massimo</span>${spazioSel(s.maxSpazioMB)}</label>
+      ${CORE ? `<label class="field wide"><span>MSP in ${esc(CORE.nome)}</span><input class="input mono" id="pf-core" maxlength="64" autocomplete="off" value="${esc(s.core||"")}"><small class="dim">Codice (id) dell'MSP nel Core: i suoi utenti entrano in questa società.</small></label>` : ""}
     </div>
     <div class="actions"><button class="btn primary" type="submit">Salva</button><button class="btn" type="button" data-close>Annulla</button></div>`,
   ()=>{ if(!BACKEND){ closeEditor(); return demoOnly(); }
-    put(PAPI+"/societa/"+sid, {nome:$("#pf-nome").value, piano:$("#pf-piano").value, attivazione:$("#pf-att").value, scadenza:$("#pf-sc").value, maxUtenti:$("#pf-ut").value, maxSpazioMB:$("#pf-spazio").value}).then(socAfter("Società salvata")).catch(err=>toast(err.message)); });
+    put(PAPI+"/societa/"+sid, {nome:$("#pf-nome").value, piano:$("#pf-piano").value, attivazione:$("#pf-att").value, scadenza:$("#pf-sc").value, maxUtenti:$("#pf-ut").value, maxSpazioMB:$("#pf-spazio").value, core:$("#pf-core") ? $("#pf-core").value.trim() : undefined}).then(socAfter("Società salvata")).catch(err=>toast(err.message)); });
 }
 const RESET_OPT = [
   ["password","Password dell'amministratore","Chiude le sue sessioni, toglie secondo fattore e passkey, gli manda il link per una password nuova. I dati non si toccano."],
@@ -2511,7 +2519,7 @@ function techForm(t){
       <label class="field wide"><span>Mail aziendale (casella da cui partono le mail dell'app)</span><input class="input" id="tf-mail" type="email" required value="${esc(t.mail||"")}" ${isNew?"":"readonly"}></label>
       ${areaChecks(t.aree)}
     </div>
-    ${isNew ? `<p class="note">Alla creazione viene generata la password di accesso all'app.</p>` : `<label class="check"><input type="checkbox" id="tf-code"> Genera una nuova password di accesso (quella vecchia smette di funzionare)</label>
+    ${CORE ? `<p class="note">Il tecnico entra nell'app con il suo account di <b>${esc(CORE.nome)}</b> (stessa mail).</p><input type="checkbox" id="tf-code" hidden>` : isNew ? `<p class="note">Alla creazione viene generata la password di accesso all'app.</p>` : `<label class="check"><input type="checkbox" id="tf-code"> Genera una nuova password di accesso (quella vecchia smette di funzionare)</label>
       <label class="check"><input type="checkbox" id="tf-sec"> Telefono perso: togli verifica in due passaggi e passkey${t.twofa||((t.passkeys||0)>0)?` <span class="dim">(attive: ${[t.twofa?"verifica":"", t.passkeys?t.passkeys+" passkey":""].filter(Boolean).join(", ")})</span>`:""}</label>`}
     <div class="actions"><button class="btn primary" type="submit">${isNew ? "Crea tecnico" : "Salva"}</button><button class="btn" type="button" data-close>Annulla</button></div>`, ()=>{
       const nome = $("#tf-nome").value.trim(), mail = $("#tf-mail").value.trim().toLowerCase(), zona = $("#tf-zona").value.trim();
@@ -2520,7 +2528,7 @@ function techForm(t){
       if(!nome || !mail.includes("@")){ toast("Scrivi nome e mail aziendale"); return; }
       if(isNew && limitFull()){ toast(limitMsg()); return; }
       if(LIVE){ (isNew ? post("/api/admin/techs", {mail, nome, ini, zona, aree, mestiere}) : put("/api/admin/techs/"+encodeURIComponent(t.mail), {nome, ini, zona, newCode, aree, mestiere, azzeraSicurezza:$("#tf-sec").checked}))
-        .then(r=>{ load(); if(r.code) showCode(r.tech, r.code); else { closeEditor(); toast("Tecnico salvato"); } }).catch(err=>toast("Non riuscito: "+err.message)); return; }
+        .then(r=>{ load(); if(r.code && !CORE) showCode(r.tech, r.code); else { closeEditor(); toast("Tecnico salvato"); } }).catch(err=>toast("Non riuscito: "+err.message)); return; }
       const code = String(100000 + Math.floor(Math.random()*900000));
       if(isNew){ if(TECHS.some(x=>x.mail===mail)){ toast("Esiste già un tecnico con questa mail"); return; } TECHS.push({mail, name:nome, nome, ini, zona, aree, mestiere, attivo:true, app:false, last:"—"}); logLocal("Tecnico creato", mail, "tecnici"); }
       else { Object.assign(t, {name:nome, nome, ini, zona, aree, mestiere}); logLocal("Tecnico modificato", mail, "tecnici"); }
@@ -2804,20 +2812,21 @@ function utenti(){
     S.userOld = !!S.userOld;
     const l = limitNow(), shown = list.filter(u=>S.userOld || !u.eliminato);
     $("#main").innerHTML = `<div class="top"><div><h1>Utenti</h1><p class="sub">Chi entra nella console e con quale profilo: amministratore, responsabile, agente, tecnico, cliente. I tecnici dell'app si gestiscono in Tecnici.</p></div>
-        <button class="btn primary" type="button" id="u-add" data-perm="utenti:m">+ Nuovo utente</button></div>
+        ${CORE ? "" : `<button class="btn primary" type="button" id="u-add" data-perm="utenti:m">+ Nuovo utente</button>`}</div>
+      ${CORE ? `<p class="note">Gli utenti arrivano da <b>${esc(CORE.nome)}</b>: compaiono qui al loro primo accesso. Qui scegli il profilo in Ticket Farm (mai più alto di quello che hanno in ${esc(CORE.nome)}) e, per i clienti, la loro azienda. Nome, mail e password si cambiano in ${esc(CORE.nome)}.</p>` : ""}
       <div class="panel limitbar ${l.pieno?"full":""}"><b>Utenti attivi: ${l.attivi}${l.max?" su "+l.max:""}</b>
         <span>${l.max ? (l.pieno ? "Limite raggiunto: non si possono creare o riattivare altri utenti." : "Restano "+(l.max-l.attivi)+" posti.") : "Nessun limite impostato."} Contano gli utenti della console e i tecnici dell'app attivi.</span>
         ${ROLE==="admin" ? `<label class="field lim"><span>Numero massimo di utenti attivi</span><input class="input" id="u-max" type="number" min="0" step="1" value="${l.max||0}"></label><button class="btn small" type="button" id="u-maxsave">Salva limite</button><span class="lock">0 = nessun limite</span>` : ""}</div>
       ${spacePanel()}
       <label class="check"><input type="checkbox" id="u-old" ${S.userOld?"checked":""}> Mostra anche gli eliminati</label>
       <div class="tbl"><table><thead><tr><th>Utente</th><th>Profilo</th><th>Aree / azienda</th><th>Stato</th><th>Ultimo accesso</th><th><span class="sr">Azioni</span></th></tr></thead><tbody>
-        ${shown.map(u=>`<tr><td><span class="strong">${esc(u.nome||u.user)}</span><div class="dim">${esc(u.user)}${u.mail?" · "+esc(u.mail):""}</div></td>
+        ${shown.map(u=>`<tr><td><span class="strong">${esc(u.nome||u.user)}</span><div class="dim">${esc(u.user)}${u.mail && u.mail!==u.user?" · "+esc(u.mail):""}${u.core?` · <span class="pill p-mut">${esc((CORE&&CORE.nome)||"Core")}</span>`:""}</div></td>
           <td>${ptag(u.profilo)}</td>
-          <td>${u.profilo==="cliente" ? clientTag(cl(u.cliente)) : `<div class="atags">${(u.aree||[]).map(areaTag).join("")||'<span class="dim">—</span>'}</div>`}</td>
+          <td>${u.profilo==="cliente" ? (u.cliente ? clientTag(cl(u.cliente)) : `<span class="pill p-warn">Da collegare${u.coreCliente ? " · "+esc(u.coreCliente) : ""}</span>`) : `<div class="atags">${(u.aree||[]).map(areaTag).join("")||'<span class="dim">—</span>'}</div>`}</td>
           <td>${u.eliminato?'<span class="pill p-mut">Eliminato</span>':u.attivo!==false?'<span class="pill p-ok">Attivo</span>':'<span class="pill p-warn">Disattivato</span>'}</td><td class="mono">${fmtDate(u.ultimo)}</td>
           <td class="act">${u.eliminato ? '<span class="lock">resta nello storico</span>' : adminLocked(u) ? '<span class="lock">🔒 solo un amministratore può modificarlo</span>' : `<button class="btn small" type="button" data-edit="${esc(u.user)}" data-perm="utenti:m">Modifica</button> <button class="btn small" type="button" data-onoff="${esc(u.user)}" data-perm="utenti:m">${u.attivo===false?"Riattiva":"Disattiva"}</button> <button class="btn small danger" type="button" data-ask="${esc(u.user)}" data-perm="utenti:e">Elimina</button>`}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="note">Le password non si vedono mai: si imposta una nuova da Modifica. Deve restare sempre almeno un amministratore attivo. Disattivati ed eliminati non entrano più, ma il loro nome resta su ticket, messaggi e registro.</p>`;
+      <p class="note">${CORE ? "" : "Le password non si vedono mai: si imposta una nuova da Modifica. "}Deve restare sempre almeno un amministratore attivo. Disattivati ed eliminati non entrano più, ma il loro nome resta su ticket, messaggi e registro.</p>`;
     $("#u-old").onchange = e => { S.userOld = e.target.checked; draw(list); };
     /* conservazione: scegliendo un limite si decide anche cosa fare dei ticket chiusi già oltre quel limite */
     $("#u-keep").onchange = e => { const g = +e.target.value;
@@ -2839,7 +2848,7 @@ function utenti(){
         $("#ed-form").querySelector("[data-close]").onclick = ()=>{ closeEditor(); draw(list); };
       }).catch(err=>{ toast("Non disponibile: "+err.message); draw(list); });
     };
-    $("#u-add").onclick = ()=>userForm(null, list);
+    if($("#u-add")) $("#u-add").onclick = ()=>userForm(null, list);
     if($("#u-maxsave")) $("#u-maxsave").onclick = ()=>{ const n = Math.max(0, Math.floor(+$("#u-max").value||0));
       if(LIVE) return post("/api/admin/limiti", {maxUtenti:n}).then(r=>{ LIMITI = r; toast(n?"Limite: "+n+" utenti attivi":"Nessun limite"); utenti(); }).catch(err=>toast("Non salvato: "+err.message));
       LIMITI.max = n; logLocal("Limite di utenti cambiato", n?String(n):"nessun limite", "utenti"); toast((n?"Limite: "+n+" utenti attivi":"Nessun limite")+" (prova)"); utenti(); };
@@ -2863,14 +2872,15 @@ function utenti(){
 function userForm(u, list){
   const isNew = !u; u = u || {user:"", nome:"", mail:"", profilo:"op", attivo:true, aree:[], cliente:""};
   if(adminLocked(u)){ toast("Solo un amministratore può modificare un amministratore"); return; }
-  const profs = Object.entries(PROFILES).filter(([k])=>k!=="admin" || ROLE==="admin");
+  const profs = Object.entries(PROFILES).filter(([k])=>(k!=="admin" || ROLE==="admin") && (!u.core || (u.coreBase==="cliente" ? k==="cliente" : k!=="admin" || u.coreBase==="admin")));
   openEditor(`<h2>${isNew?"Nuovo utente":"Modifica utente"}</h2>
     <div class="formgrid">
-      <label class="field"><span>Nome e cognome</span><input class="input" id="uf-nome" required maxlength="80" value="${esc(u.nome||"")}"></label>
+      <label class="field"><span>Nome e cognome</span><input class="input" id="uf-nome" required maxlength="80" value="${esc(u.nome||"")}" ${u.core?"readonly":""}></label>
       <label class="field"><span>Nome utente</span><input class="input" id="uf-user" required maxlength="60" value="${esc(u.user)}" ${isNew?"":"readonly"} placeholder="es. l.bianchi"></label>
-      <label class="field wide"><span>Mail</span><input class="input" id="uf-mail" type="email" maxlength="120" value="${esc(u.mail||"")}"></label>
+      <label class="field wide"><span>Mail</span><input class="input" id="uf-mail" type="email" maxlength="120" value="${esc(u.mail||"")}" ${u.core?"readonly":""}></label>
+      ${u.core && u.coreCliente ? `<p class="note wide">In ${esc((CORE&&CORE.nome)||"Core")} è un utente del cliente <b>${esc(u.coreCliente)}</b>: scegli qui sotto l'azienda corrispondente. Vale anche per i suoi colleghi.</p>` : ""}
       <label class="field"><span>Profilo</span><select class="input" id="uf-prof">${profs.map(([k,p])=>`<option value="${k}" ${u.profilo===k?"selected":""}>${esc(p.nome)}</option>`).join("")}</select></label>
-      <label class="field"><span>${isNew?"Password":"Nuova password (facoltativa)"}</span><input class="input" id="uf-pass" type="password" autocomplete="new-password" minlength="8" ${isNew?"required":""} placeholder="almeno 8 caratteri"></label>
+      <label class="field" ${u.core?"hidden":""}><span>${isNew?"Password":"Nuova password (facoltativa)"}</span><input class="input" id="uf-pass" type="password" autocomplete="new-password" minlength="8" ${isNew?"required":""} placeholder="almeno 8 caratteri"></label>
       <label class="field wide" id="uf-cli-w"><span>Azienda del cliente</span><select class="input" id="uf-cli"><option value="">Scegli l'azienda…</option>${liveClients().map(c=>`<option value="${esc(c.id)}" ${u.cliente===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
       <div class="wide" id="uf-aree-w">${areaChecks(u.aree)}</div>
     </div>
@@ -3125,7 +3135,7 @@ function feedbackView(){
   const F = S.fb = S.fb || {q:"", v:"", tech:"", per:"30", st:""};
   if(LIVE && !S.fbLoaded){ S.fbLoaded = true; getJ("/api/admin/feedback").then(r=>{ FEEDBACK = r.feedback||[]; if(S.view==="feedback") feedbackView(); }).catch(err=>toast("Feedback non disponibili: "+err.message)); }
   const list = (LIVE ? FEEDBACK : Object.values(fbDemo())).map(e=>({...e}));
-  const appBase = location.hostname.endsWith("github.io") ? "../" : BACKEND ? "/app/" : "../../app/";
+  const appBase = location.hostname.endsWith("github.io") ? "../" : BACKEND ? ROOT+"/app/" : "../../app/";
   const since = F.per ? Date.now() - (+F.per)*864e5 : 0;
   const norm = x => String(x||"").toLowerCase();
   const inPer = e => !since || new Date(e.at || e.inviato).getTime() >= since;
@@ -3971,8 +3981,27 @@ function landing(){
 }
 function initials(n){ return String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase() || "AD"; }
 function paintMe(){ if(!ME) return; paintNotices(); pollNotice(); $("#me-ini").textContent = initials(ME.nome || ME.user); $("#mewho-n").textContent = ME.nome || ME.user; paintRole(); $("#me-name").textContent = ME.nome || ME.user; $("#me-mail").textContent = (ME.user ? ME.user+" · " : "")+(ME.mail||""); }
+/* accesso dal Core: niente password qui; si entra con la sessione del Core già aperta nello stesso browser */
+function coreLogin(auto){
+  const box = $("#login-hint"); $("#lg-go").disabled = true;
+  fetch("/api/core/session", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin"})
+    .then(r=>r.json().then(j=>({ok:r.ok, status:r.status, j})))
+    .then(({ok, status, j})=>{
+      if(ok && j.token) return finishLogin(j);
+      if(ok && j.tech){ box.innerHTML = `<p class="note">Il tuo account usa l'<b>app del tecnico</b>: <a href="${esc(ROOT+"/app/")}">apri l'app</a>.</p>`; return; }
+      if(status === 401){ if(!auto || TOKEN) box.innerHTML = `<p class="note">Prima entra in <b>${esc(CORE.nome)}</b>, poi torna qui e tocca di nuovo «Accedi».</p>`; return; }
+      box.innerHTML = `<p class="note">${esc(j.error || "Accesso non riuscito")}</p>`;
+    }).catch(()=>{ box.innerHTML = `<p class="note">Accesso non riuscito: riprova tra poco.</p>`; })
+    .finally(()=>{ $("#lg-go").disabled = false; });
+}
 function showLogin(hint){
   $("#login").hidden = false; $("#me-menu").hidden = true;
+  const coreMode = !!(BACKEND && CORE);
+  ["#lg-pass","#lg-user"].forEach(x=>{ $(x).required = !coreMode; $(x).closest(".field").hidden = coreMode; });
+  $("#lg-forgot").hidden = coreMode; if(coreMode) $("#lg-pk").hidden = true;
+  $("#lg-go").textContent = coreMode ? "Accedi con "+CORE.nome : "Accedi";
+  $("#lg-core").hidden = !coreMode; $("#lg-core").href = coreMode ? CORE.login : "#"; $("#lg-core").textContent = coreMode ? "Apri "+CORE.nome : "";
+  if(coreMode){ $("#login-hint").innerHTML = ""; coreLogin(true); return; }
   /* in prova: i quattro utenti delle dimostrazioni, un clic per entrare */
   $("#login-hint").innerHTML = "";
   /* in prova: gli utenti delle dimostrazioni stanno dietro al pulsante (i) accanto a «Utente» */
@@ -3987,6 +4016,7 @@ function showLogin(hint){
 }
 $("#login-form").onsubmit = e => {
   e.preventDefault();
+  if(BACKEND && CORE) return coreLogin(false);
   const user = $("#lg-user").value.trim(), password = $("#lg-pass").value;
   if(!BACKEND){
     const acc = DEMO_ACCOUNTS.find(a=>a.user===user.toLowerCase());
@@ -4018,8 +4048,11 @@ $("#me-edit").onclick = ()=>{
   $("#me-menu").hidden = true; $("#profile").hidden = false;
   $("#pf-nome").value = ME && ME.nome || ""; $("#pf-mail").value = ME && ME.mail || ""; $("#pf-mail").readOnly = !!(ME && BACKEND && (ME.profilo||"admin") !== "admin"); $("#pf-mail").title = $("#pf-mail").readOnly ? "La mail la cambia l'amministratore" : "";
   ["#pf-new","#pf-new2","#pf-cur"].forEach(x=>$(x).value="");
-  $("#pf-pw").disabled = !BACKEND; $("#pf-cur").closest(".field").hidden = !BACKEND;
-  $("#pf-note").textContent = BACKEND ? "Utente: "+(ME && ME.user || "") : "Versione di prova online: le scelte restano solo in questo browser, la password non si cambia.";
+  const viaCore = !!(BACKEND && ME && ME.core);
+  $("#pf-pw").disabled = !BACKEND || viaCore; $("#pf-pw").hidden = viaCore; $("#pf-cur").closest(".field").hidden = !BACKEND || viaCore;
+  $("#pf-nome").readOnly = viaCore; if(viaCore) $("#pf-mail").readOnly = true;
+  $("#pf-sec").closest("fieldset").hidden = viaCore;
+  $("#pf-note").textContent = viaCore ? "Nome, mail, password e verifica in due passaggi si cambiano in "+((CORE && CORE.nome) || "CompliFarm")+"." : BACKEND ? "Utente: "+(ME && ME.user || "") : "Versione di prova online: le scelte restano solo in questo browser, la password non si cambia.";
   /* vista: solo un amministratore può scegliere; schermata: tra quelle che la vista può aprire */
   const real = REAL_ROLE, vista = (ME && ME.vista) || "op";
   $("#pf-vista-f").hidden = real !== "admin";
@@ -4041,7 +4074,7 @@ $("#pf-form").onsubmit = e => {
   const home = $("#pf-home").value, vista = REAL_ROLE==="admin" ? $("#pf-vista").value : REAL_ROLE;
   if(!BACKEND){ ME = Object.assign(offProfile(), {nome, mail, home, vista}); try{ localStorage.setItem("tf-admin-profile", JSON.stringify({nome, mail, home, vista})); }catch(e){} paintMe(); $("#profile").hidden = true; toast("Profilo salvato: al prossimo accesso apri "+homeLabel(home)); return; }
   if(nuova && nuova !== nuova2){ toast("Le due nuove password non sono uguali"); return; }
-  const changed = nome !== (ME.nome||"") || mail !== (ME.mail||"") || !!nuova;
+  const changed = !ME.core && (nome !== (ME.nome||"") || mail !== (ME.mail||"") || !!nuova);
   if(changed && !attuale){ toast("Per cambiare nome, mail o password scrivi la password attuale"); $("#pf-cur").focus(); return; }
   const body = {home, vista}; if(changed) Object.assign(body, {nome, mail, attuale, nuova});
   post("/api/admin/profile", body).then(r=>{ if(r.token){ TOKEN = r.token; try{ localStorage.setItem("tf-admin-token", TOKEN); }catch(e){} } ME = r.me; paintMe(); $("#profile").hidden = true; toast(nuova ? "Profilo e password salvati" : "Profilo salvato: al prossimo accesso apri "+homeLabel(home)); })
@@ -4053,10 +4086,12 @@ function boot(){
   const rm = /^#reset=([\w.-]+)/.exec(location.hash); if(rm) history.replaceState(null, "", location.pathname + location.search);
   fetch("/api/admin/info").then(r=>r.ok ? r.json() : Promise.reject()).then(info=>{
     BACKEND = true; HINT = info.demo;
-    fetch("/api/brand"+(socQ()?"?"+socQ():"")).then(r=>r.ok?r.json():null).then(b=>{ if(b) applyBrand(b); }).catch(()=>{});
     $("#lg-pk").hidden = !(window.PublicKeyCredential && window.SimpleWebAuthnBrowser);
-    if(rm){ askReset(rm[1]); return; }
-    if(TOKEN) load(); else showLogin(HINT);
+    fetch("/api/brand"+(socQ()?"?"+socQ():"")).then(r=>r.ok?r.json():null).catch(()=>null).then(b=>{
+      if(b){ applyBrand(b); CORE = b.accesso && b.accesso.core ? b.accesso : null; }
+      if(rm && !CORE){ askReset(rm[1]); return; }
+      if(TOKEN) load(); else showLogin(HINT);
+    });
   }).catch(()=>{
     BACKEND = false; applyBrand(lsGet("tf-brand", BRAND));
     $("#lg-pk").hidden = !(window.PublicKeyCredential && window.isSecureContext);

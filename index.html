@@ -2023,7 +2023,32 @@ let LOGIN_ROLE = "tecnico"; try{ localStorage.removeItem("tf-login-role"); }catc
 const loginRole = () => LOGIN_ROLE;
 const roleSwitch = r => `<div class="mseg" role="radiogroup" aria-label="Chi sei" id="l-role"><button type="button" role="radio" data-lr="tecnico" aria-checked="${r==="tecnico"}">Sono un tecnico</button><button type="button" role="radio" data-lr="cliente" aria-checked="${r==="cliente"}">Sono un cliente</button></div>`;
 function wireRoleSwitch(){ document.querySelectorAll("#l-role [data-lr]").forEach(b=>b.onclick=()=>{ LOGIN_ROLE = b.dataset.lr==="cliente" ? "cliente" : "tecnico"; renderLogin(); }); }
+/* accesso gestito dal Core di CompliFarm: un solo pulsante, per tecnici e clienti; niente password di Ticket Farm */
+const coreMode = () => !!(API && BRAND && BRAND.accesso && BRAND.accesso.core);
+function renderCoreLogin(auto){
+  const el = $("#login"), C = BRAND.accesso; el.hidden = false;
+  el.innerHTML = `<button class="brand login-brand" id="l-brand" type="button" aria-label="Ticket Farm: rivedi l'introduzione">${$("#brand").innerHTML}</button><h2>Accedi a ${esc(BRAND.nome||"Ticket Farm")}</h2>
+    <p class="sub">Entra con il tuo account di ${esc(C.nome)}: tecnici e clienti usano lo stesso accesso.</p>
+    <button class="btn primary block" id="core-go" type="button">Accedi con ${esc(C.nome)}</button>
+    <a class="linkbtn" id="core-open" href="${esc(C.login)}" style="align-self:center;text-align:center">Apri ${esc(C.nome)}</a>
+    <div id="core-msg"></div>`;
+  $("#l-brand").onclick = replayIntro;
+  const msg = h => { $("#core-msg").innerHTML = h ? `<div class="banner">${h}</div>` : ""; };
+  const go = quiet => { $("#core-go").disabled = true;
+    fetch(API+"/api/core/session", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin"})
+      .then(r=>r.json().then(j=>({ok:r.ok, status:r.status, j})))
+      .then(({ok, status, j})=>{
+        if(ok && j.tech) return loginDone({token:j.tech});
+        if(ok && j.token && (j.me||{}).profilo==="cliente"){ CTOKEN = j.token; try{ localStorage.setItem("tf-ctoken", j.token); }catch(e){} rememberSoc(j.token); el.hidden = true; startClient(); return; }
+        if(ok && j.token) return msg(`Il tuo account è dell'ufficio: usa la <a href="${esc(API+"/admin/")}">console</a>.`);
+        if(status === 401) return quiet ? msg("") : msg(`Prima entra in <b>${esc(C.nome)}</b>, poi torna qui e tocca «Accedi».`);
+        msg(esc(j.error || "Accesso non riuscito"));
+      }).catch(()=>msg("Accesso non riuscito: riprova tra poco.")).finally(()=>{ $("#core-go").disabled = false; }); };
+  $("#core-go").onclick = ()=>go(false);
+  if(auto !== false) go(true);
+}
 function renderLogin(){
+  if(coreMode()) return renderCoreLogin();
   if(loginRole()==="cliente") return renderClientLogin();
   const el = $("#login"); el.hidden = false;
   el.innerHTML = `<button class="brand login-brand" id="l-brand" type="button" aria-label="Ticket Farm: rivedi l'introduzione">${$("#brand").innerHTML}</button><h2>Accedi a ${esc(BRAND.nome||"Ticket Farm")}</h2><p class="sub">Usa la tua mail aziendale e la password che ti ha dato l'ufficio.</p>
@@ -2077,14 +2102,14 @@ function profile(){
     <label class="field"><span>Schermata iniziale</span><select class="input" id="p-home">${HOME_TABS.map(([k,l])=>`<option value="${k}" ${k===homeTab()?"selected":""}>${l}</option>`).join("")}</select></label>
     <button class="btn block" id="p-theme" type="button"></button>
     <button class="btn block" id="p-notif" type="button">${notifOn()?"🔔 Notifiche attive · tocca per spegnerle":"🔕 Attiva le notifiche sul telefono"}</button>
-    <button class="btn block" id="p-sec" type="button">🔒 Sicurezza dell'accesso</button>
+    ${coreMode() ? "" : `<button class="btn block" id="p-sec" type="button">🔒 Sicurezza dell'accesso</button>`}
     ${API ? "" : `<button class="btn block" id="p-reset" type="button">↺ Ripristina i dati di prova</button>`}
     <button class="btn block" id="p-out" type="button">Esci</button>
     <button class="btn block" id="p-x" type="button">Chiudi</button></div></div>`;
   $("#sb").onclick = e => { if(e.target.id==="sb") root.innerHTML = ""; };
   $("#p-x").onclick = ()=>{ root.innerHTML = ""; };
   $("#p-home").onchange = e => { try{ localStorage.setItem("tf-home", e.target.value); }catch(err){} toast("All'apertura vedrai: "+HOME_TABS.find(([k])=>k===e.target.value)[1]); };
-  $("#p-sec").onclick = secSheet;
+  if($("#p-sec")) $("#p-sec").onclick = secSheet;
   paintTheme(); $("#p-theme").onclick = ()=>{ setTheme(curTheme()==="dark" ? "light" : "dark"); };
   $("#p-notif").onclick = ()=>(notifOn() ? disableNotifications() : enableNotifications()).then(()=>profile());
   $("#p-out").onclick = ()=>{ root.innerHTML = ""; logout(); };
